@@ -16,6 +16,9 @@ struct SetupView: View {
     @State private var keysDone = false
     /// They pressed ⌘V on the practice screen, out of habit.
     @State var wrongKey = false
+
+    /// Whether Grant has been pressed. From then on the screen says how to add Hunch by hand.
+    @State private var askedAccess = false
     @State private var watching: Any?
     /// What Hunch stamps on its own paste presses.
     static let ownPaste: Int64 = 0x48_55_4E_43
@@ -116,7 +119,8 @@ struct SetupView: View {
 
     private var subtitle: String? {
         switch step {
-        case .allow, .copy, .keys: nil
+        case .allow: askedAccess && !(app.canPaste && app.canLook) ? "Not in the list? Click + under it and pick Hunch." : nil
+        case .copy, .keys: nil
         case .connect: "It does the guessing."
         case .paste: "Hunch figures out which copy goes where."
         }
@@ -183,7 +187,7 @@ struct SetupView: View {
     }
 
     private func permission(_ symbol: String, _ title: String, _ detail: String, _ granted: Bool, _ permission: Permission) -> some View {
-        line(symbol, title, detail, isDone: granted, "Grant") { permission.request() }
+        line(symbol, title, detail, isDone: granted, "Grant") { askedAccess = true; permission.request() }
     }
 
     private func sample(_ index: Int) -> some View {
@@ -239,6 +243,7 @@ enum Permission {
 
     /// The first Grant only asks macOS: its prompt has its own button to System Settings, and opening
     /// Settings as well leaves that prompt behind. macOS won't ask twice, so later Grants open Settings.
+    /// macOS 27 shows no prompt for Accessibility at all, so there the first Grant opens Settings too.
     func request() {
         let key = "asked.\(self)"
         // The Accessibility prompt comes back every launch; the Screen Recording one only ever shows once.
@@ -247,13 +252,19 @@ enum Permission {
         UserDefaults.standard.set(true, forKey: key)
         guard before else {
             switch self {
-            case .accessibility: AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+            case .accessibility:
+                AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+                if #available(macOS 27, *) { openSettings() }
             case .screen: CGRequestScreenCaptureAccess()
             }
             return
         }
         // Asking again shows nothing, but it puts Hunch back in the Screen Recording list if macOS has forgotten it.
         if self == .screen { CGRequestScreenCaptureAccess() }
+        openSettings()
+    }
+
+    private func openSettings() {
         let pane = self == .screen ? "Privacy_ScreenCapture" : "Privacy_Accessibility"
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") { NSWorkspace.shared.open(url) }
     }
