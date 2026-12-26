@@ -12,7 +12,7 @@ Website: https://hunch.sushant.tech
 2. Open it and drag Hunch into Applications.
 3. Open Hunch. macOS will say it can't check the app, because Hunch isn't signed with a paid Apple developer account. To let it run, do one of these once:
    - Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to Hunch.
-   - Or run this in Terminal: `xattr -dr com.apple.quarantine /Applications/Hunch.app`
+   - Or run this in Terminal: `xattr -cr /Applications/Hunch.app`
 4. Follow the setup. Hunch asks for Accessibility (to paste) and Screen Recording (to see the window you're in).
 
 Needs macOS 15 or later. Works on Apple Silicon and Intel.
