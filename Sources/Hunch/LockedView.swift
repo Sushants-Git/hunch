@@ -2,11 +2,12 @@ import SwiftUI
 
 /// Shown before macOS asks for a password, so the prompt isn't a surprise.
 struct LockedView: View {
-    let app: Hunch
+    let app: AppModel
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            Glyph("lock.fill").font(.system(size: 13, weight: .semibold)).glossyTile(Color(red: 1, green: 0.5, blue: 0.47), Color(red: 0.82, green: 0.22, blue: 0.22))
+            Glyph("lock.fill").font(.system(size: 13, weight: .semibold))
+                .glossyTile(Color(red: 1, green: 0.5, blue: 0.47), Color(red: 0.82, green: 0.22, blue: 0.22))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Older copies are locked").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.ink)
                 Text("Hunch works without them. To get them back, macOS will ask for your password.")

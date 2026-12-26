@@ -13,7 +13,7 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
 
     @Test func `history is capped`() {
         var history = History()
-        for i in 0..<150 { history.add(clip("clip \(i)")) }
+        for number in 0..<150 { history.add(clip("clip \(number)")) }
         #expect(history.clips.count == History.limit)
         #expect(history.clips.first?.title == "clip 149")
     }
@@ -27,9 +27,13 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
     }
 
     @Test func `the image question lists each image in order`() {
-        let images = [Clip(.image(png: Data([1]), width: 800, height: 600), app: "Safari"), Clip(.image(png: Data([2]), width: 40, height: 40), app: "Figma")]
+        let images = [
+            Clip(.image(png: Data([1]), width: 800, height: 600), app: "Safari"),
+            Clip(.image(png: Data([2]), width: 40, height: 40), app: "Figma"),
+        ]
         let prompt = Guess.imagePrompt(clips: images, app: "Slack", focus: "", hasPicture: true)
-        #expect(prompt.contains(#"{"copied":"0s ago","from":"Safari","id":0,"size":"800x600"}"#) && prompt.contains(#""id":1"#) && prompt.contains("first picture"))
+        #expect(prompt.contains(#"{"copied":"0s ago","from":"Safari","id":0,"size":"800x600"}"#))
+        #expect(prompt.contains(#""id":1"#) && prompt.contains("first picture"))
         #expect(Guess.imagePrompt(clips: images, app: "Slack", focus: "", hasPicture: false).contains("no picture of their screen"))
         #expect(Guess.age(.now.addingTimeInterval(-200), now: .now) == "3m")
     }
@@ -38,7 +42,7 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
         let old = Clip(.text("old"), app: "", date: .now.addingTimeInterval(-9 * 86400))
         let image = Clip(.image(png: Data([1]), width: 1, height: 1), app: "")
         let history = History([clip("ghp_abcdefghijklmnop1234"), image, clip("keep"), old])
-        #expect(history.savable(since: .now.addingTimeInterval(-7 * 86400)).map(\.title) == ["keep"])
+        #expect(history.savableClips(since: .now.addingTimeInterval(-7 * 86400)).map(\.title) == ["keep"])
     }
 }
 
@@ -46,7 +50,10 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
     @Test(arguments: ["sk-ant-REDACTED-0000", "ghp_abcdefghijklmnop1234", "Tr0ub4dor&3xyz", "export DB_PASSWORD=hunter2"])
     func `spots secrets`(text: String) { #expect(Secrets.matches(text)) }
 
-    @Test(arguments: ["sam@example.com", "https://github.com/Acme/Repo123/pull/42", "See you at 5pm on Friday, Sam", "hello", "नमस्ते दोस्तों 123"])
+    @Test(arguments: [
+        "sam@example.com", "https://github.com/Acme/Repo123/pull/42", "See you at 5pm on Friday, Sam", "hello",
+        "नमस्ते दोस्तों 123",
+    ])
     func `leaves ordinary text alone`(text: String) { #expect(!Secrets.matches(text)) }
 
     @Test func `your own patterns keep copies back too`() throws {
@@ -72,22 +79,22 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
 @Suite struct GuessTests {
     @Test func `reads the answer out of chatter and drops bad ids`() {
         let reply = "Sure! ```json\n{\"picks\":[1,9,1,0],\"sure\":91,\"why\":\"email\"}\n```"
-        #expect(Guess.parse(reply, count: 3) == .init(picks: [1, 0], sure: 91, why: "email"))
+        #expect(Guess.parse(reply, clipCount: 3) == .init(picks: [1, 0], confidence: 91, reason: "email"))
     }
 
     @Test(arguments: ["no idea", "{\"picks\":\"x\"}", "}{", ""])
-    func `gives up on nonsense`(reply: String) { #expect(Guess.parse(reply, count: 3) == nil) }
+    func `gives up on nonsense`(reply: String) { #expect(Guess.parse(reply, clipCount: 3) == nil) }
 
     @Test func `only pastes by itself when sure, in the same app, and not a secret`() {
         let clips = [clip("sam@example.com"), clip("ghp_abcdefghijklmnop1234")]
-        func move(_ pick: [Int], _ sure: Int, _ same: Bool) -> Guess.Move {
-            Guess.decide(.init(picks: pick, sure: sure, why: ""), clips: clips, sameApp: same)
+        func decision(_ picks: [Int], _ confidence: Int, _ sameApp: Bool) -> Guess.Decision {
+            Guess.decide(.init(picks: picks, confidence: confidence, reason: ""), clips: clips, sameApp: sameApp)
         }
-        #expect(move([0], 95, true) == .paste(clips[0], others: []))
-        #expect(move([0], 95, false) == .choose([clips[0]]))
-        #expect(move([0], 60, true) == .choose([clips[0]]))
-        #expect(move([1], 99, true) == .choose([clips[1]]))
-        #expect(move([], 99, true) == .nothing)
+        #expect(decision([0], 95, true) == .paste(clips[0], others: []))
+        #expect(decision([0], 95, false) == .choose([clips[0]]))
+        #expect(decision([0], 60, true) == .choose([clips[0]]))
+        #expect(decision([1], 99, true) == .choose([clips[1]]))
+        #expect(decision([], 99, true) == .nothing)
     }
 
     @Test func `reads claude's result lines`() throws {
@@ -99,34 +106,34 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
     }
 }
 
-@Suite struct TroubleTests {
+@Suite struct ConnectionErrorTests {
     @Test(arguments: [
-        ("Invalid API key · Please run /login", Trouble.signedOut("Claude Code")),
-        ("ERROR: You've hit your usage limit. Try again at 3:38 AM.", .limit),
+        ("Invalid API key · Please run /login", ConnectionError.signedOut("Claude Code")),
+        ("ERROR: You've hit your usage limit. Try again at 3:38 AM.", .usageLimit),
         ("TypeError: fetch failed", .offline),
         ("", .other("Claude Code stopped without answering")),
     ])
-    func `reads what the tools say when they fail`(said: String, expected: Trouble) {
-        #expect(Trouble.fromTool(said, name: "Claude Code") == expected)
+    func `reads what the tools say when they fail`(output: String, expected: ConnectionError) {
+        #expect(ConnectionError.fromToolOutput(output, toolName: "Claude Code") == expected)
     }
 
     @Test(arguments: [
-        (401, #"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#, Trouble.badKey),
+        (401, #"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#, ConnectionError.badKey),
         (400, #"{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the API."}}"#, .noCredit),
         (402, #"{"type":"error","error":{"type":"billing_error","message":"x"}}"#, .noCredit),
-        (429, #"{"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}"#, .limit),
+        (429, #"{"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}"#, .usageLimit),
         (429, #"{"type":"error","error":{"type":"rate_limit_error","message":"x","details":{"error_code":"enforced_spend_limit_reached"}}}"#, .noCredit),
         (529, #"{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#, .busy),
         (502, "<html>bad gateway</html>", .busy),
     ])
-    func `reads the API's errors`(status: Int, body: String, expected: Trouble) {
-        #expect(ClaudeAPI.trouble(status: status, body: Data(body.utf8)) == expected)
+    func `reads the API's errors`(status: Int, body: String, expected: ConnectionError) {
+        #expect(ClaudeAPI.error(status: status, body: Data(body.utf8)) == expected)
     }
 
     @Test func `reads the API's answer, skipping thinking, and spots a refusal`() throws {
         let good = #"{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"{\"picks\":[0]}"}],"stop_reason":"end_turn"}"#
         #expect(try ClaudeAPI.text(from: Data(good.utf8)) == #"{"picks":[0]}"#)
-        #expect(throws: Trouble.self) { try ClaudeAPI.text(from: Data(#"{"content":[],"stop_reason":"refusal"}"#.utf8)) }
+        #expect(throws: ConnectionError.self) { try ClaudeAPI.text(from: Data(#"{"content":[],"stop_reason":"refusal"}"#.utf8)) }
     }
 
     @Test func `the request carries the picture and the question`() throws {
@@ -135,9 +142,13 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
         #expect(json.contains("AQID") && json.contains("claude-haiku-5-5") && !json.contains("temperature"))
     }
 
-    @Test(arguments: [("sk-ant-api03-" + String(repeating: "a", count: 40), true), ("sk-ant-admin01-" + String(repeating: "a", count: 40), false),
-                      ("sk-proj-" + String(repeating: "a", count: 40), false), ("hello", false)])
-    func `spots a pasted key of the wrong kind`(text: String, ok: Bool) { #expect(ClaudeAPI.looksLikeKey(text) == ok) }
+    @Test(arguments: [
+        ("sk-ant-api03-" + String(repeating: "a", count: 40), true),
+        ("sk-ant-admin01-" + String(repeating: "a", count: 40), false),
+        ("sk-proj-" + String(repeating: "a", count: 40), false),
+        ("hello", false),
+    ])
+    func `spots a pasted key of the wrong kind`(text: String, isValid: Bool) { #expect(ClaudeAPI.looksLikeKey(text) == isValid) }
 }
 
 @Suite struct `Model lists` {
@@ -173,7 +184,7 @@ private func clip(_ text: String, app: String = "Safari") -> Clip { Clip(.text(t
             #expect(list.allSatisfy { $0.name.contains(/\d/) && $0.id.contains(/\d/) })
             #expect(Set(list.map(\.id)).count == list.count)
         }
-        #expect(ModelCatalog.current(for: "sonnet") == "claude-sonnet-5-6")
-        #expect(ModelCatalog.current(for: "claude-opus-5-6") == nil)
+        #expect(ModelCatalog.currentID(forLegacyName: "sonnet") == "claude-sonnet-5-6")
+        #expect(ModelCatalog.currentID(forLegacyName: "claude-opus-5-6") == nil)
     }
 }

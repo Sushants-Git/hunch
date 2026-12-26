@@ -7,20 +7,23 @@ struct Logo: View {
 
     var body: some View {
         Group {
-            if let image = Self.image(connection.mark) { Image(nsImage: image).resizable().renderingMode(.template).scaledToFit() }
+            if let image = Self.image(named: connection.logoName) {
+                Image(nsImage: image).resizable().renderingMode(.template).scaledToFit()
+            }
         }
         .frame(width: 15, height: 15).glossyTile()
         .accessibilityHidden(true)
     }
 
-    private static var made: [String: NSImage] = [:]
+    private static var cachedImages: [String: NSImage] = [:]
 
-    private static func image(_ mark: String) -> NSImage? {
-        if let image = made[mark] { return image }
-        guard let outline = outlines[mark],
-              let image = NSImage(data: Data("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"\(outline)\"/></svg>".utf8)) else { return nil }
+    private static func image(named name: String) -> NSImage? {
+        if let image = cachedImages[name] { return image }
+        guard let outline = outlines[name] else { return nil }
+        let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"\(outline)\"/></svg>"
+        guard let image = NSImage(data: Data(svg.utf8)) else { return nil }
         image.isTemplate = true
-        made[mark] = image
+        cachedImages[name] = image
         return image
     }
 
@@ -33,10 +36,10 @@ struct Logo: View {
 }
 
 extension Connection {
-    var mark: String {
+    var logoName: String {
         switch self {
         case .claude: "claude"
-        case .key: "anthropic"
+        case .anthropic: "anthropic"
         case .codex, .openai: "openai"
         case .gemini: "gemini"
         }
@@ -46,14 +49,15 @@ extension Connection {
 extension View {
     /// A small dark tile with a light catching its top edge, the same in light and dark. What sits on it is drawn white.
     func glossyTile(_ top: Color = Color(white: 0.34), _ bottom: Color = Color(white: 0.13)) -> some View {
-        foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 0.5, y: 0.5)
+        let fill = LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
+        let edge = LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom)
+        return foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 0.5, y: 0.5)
             .frame(width: 28, height: 28)
-            .background(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: 7, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            .background(fill, in: .rect(cornerRadius: 7, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(edge, lineWidth: 1) }
+            .overlay(alignment: .top) {
+                Ellipse().fill(.white.opacity(0.13)).frame(width: 30, height: 16).offset(y: -8).blur(radius: 2)
             }
-            .overlay(alignment: .top) { Ellipse().fill(.white.opacity(0.13)).frame(width: 30, height: 16).offset(y: -8).blur(radius: 2) }
             .clipShape(.rect(cornerRadius: 7, style: .continuous))
     }
 }

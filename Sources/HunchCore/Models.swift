@@ -1,8 +1,6 @@
 import Foundation
 
-/// A model a connection can use, as the menu shows it.
 public struct ModelChoice: Codable, Hashable, Identifiable, Sendable {
-    /// What the tool or API calls it.
     public let id: String
     public let name: String
     public var note: String
@@ -14,23 +12,25 @@ public struct ModelChoice: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Turns each provider's own list of models into the short menu Hunch shows, best pick first.
-/// Nobody should have to type a model's name.
 public enum ModelList {
     private struct Listing: Decodable {
         struct Model: Decodable { let id: String; let display_name: String? }
         let data: [Model]
     }
 
+    private static func listedModels(in json: Data) -> [Listing.Model] {
+        (try? JSONDecoder().decode(Listing.self, from: json))?.data ?? []
+    }
+
     /// `GET /v1/models` from Anthropic.
     public static func anthropic(_ json: Data) -> [ModelChoice] {
-        let all = ((try? JSONDecoder().decode(Listing.self, from: json))?.data ?? []).map { ModelChoice(id: $0.id, name: $0.display_name ?? $0.id) }
+        let all = listedModels(in: json).map { ModelChoice(id: $0.id, name: $0.display_name ?? $0.id) }
         return recommended(all) { $0.contains("sonnet") }
     }
 
     /// `GET /models` in OpenAI's format, which Google's Gemini also answers.
     public static func chat(_ json: Data, gemini: Bool) -> [ModelChoice] {
-        let ids = ((try? JSONDecoder().decode(Listing.self, from: json))?.data ?? []).map { $0.id.replacing("models/", with: "") }
+        let ids = listedModels(in: json).map { $0.id.replacing("models/", with: "") }
         let unwanted = gemini
             ? ["embedding", "image", "tts", "live", "audio", "robotics", "computer-use", "exp", "learnlm", "gemma", "aqa"]
             : ["audio", "realtime", "image", "tts", "transcribe", "search", "instruct", "codex", "chat-latest", "embedding", "moderation"]
@@ -39,9 +39,11 @@ public enum ModelList {
                 // Dated snapshots duplicate the plain names.
                 && id.wholeMatch(of: /.*-(\d{4}-\d{2}-\d{2}|\d{3,4})/) == nil
         }
-        let newest = Set(kept).sorted { $0.localizedStandardCompare($1) == .orderedDescending }.map { ModelChoice(id: $0, name: $0) }
-        return recommended(newest) { id in
-            gemini ? id.contains("flash") && !id.contains("lite") && !id.contains("preview") : id.contains("mini") || id.contains("luna")
+        let newestFirst = Set(kept).sorted { $0.localizedStandardCompare($1) == .orderedDescending }
+            .map { ModelChoice(id: $0, name: $0) }
+        return recommended(newestFirst) { id in
+            if gemini { return id.contains("flash") && !id.contains("lite") && !id.contains("preview") }
+            return id.contains("mini") || id.contains("luna")
         }
     }
 
@@ -52,16 +54,17 @@ public enum ModelList {
 
     /// `codex debug models`: what this ChatGPT account may use, in Codex's own order.
     public static func codex(_ json: Data) -> [ModelChoice] {
-        let listed = ((try? JSONDecoder().decode(Catalog.self, from: json))?.models ?? []).filter { $0.visibility == "list" }
-            .sorted { ($0.priority ?? .max) < ($1.priority ?? .max) }.map { ModelChoice(id: $0.slug, name: $0.display_name ?? $0.slug) }
+        let listed = ((try? JSONDecoder().decode(Catalog.self, from: json))?.models ?? [])
+            .filter { $0.visibility == "list" }
+            .sorted { ($0.priority ?? .max) < ($1.priority ?? .max) }
+            .map { ModelChoice(id: $0.slug, name: $0.display_name ?? $0.slug) }
         return recommended(listed) { _ in true }
     }
 
-    /// Puts the first model that `fits` on top and marks it.
-    private static func recommended(_ models: [ModelChoice], fits: (String) -> Bool) -> [ModelChoice] {
+    private static func recommended(_ models: [ModelChoice], isPreferred: (String) -> Bool) -> [ModelChoice] {
         var models = models
         guard !models.isEmpty else { return [] }
-        var best = models.remove(at: models.firstIndex { fits($0.id) } ?? 0)
+        var best = models.remove(at: models.firstIndex { isPreferred($0.id) } ?? 0)
         best.note = "Recommended"
         return [best] + models
     }
@@ -96,7 +99,7 @@ public enum ModelCatalog {
     ]
 
     /// Older builds saved Claude Code's short names. Each maps to the version it meant.
-    public static func current(for old: String) -> String? {
-        ["sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5", "opus": "claude-opus-5-6"][old]
+    public static func currentID(forLegacyName name: String) -> String? {
+        ["sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5", "opus": "claude-opus-5-6"][name]
     }
 }
