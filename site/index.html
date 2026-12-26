@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Hunch · AI powered pasting :)</title>
+<meta name="description" content="Hunch is a Mac app. Press ⌥V in any field and it pastes the copy that belongs there.">
+<meta property="og:title" content="Hunch · AI powered pasting :)">
+<meta property="og:description" content="Press ⌥V in any field. Hunch pastes the copy that belongs there.">
+<meta property="og:image" content="https://hunch.sushant.tech/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/GTWalsheimProRegular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/GTWalsheimProMedium.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProRegular.woff2) format("woff2"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProMedium.woff2) format("woff2"); font-weight:500; font-display:swap; }
+  :root { --bg:#fff; --ink:#0f1728; --soft:#667085; --line:#e8ebf0; --wash:#f6f7f9; --blue:#2f7ff0; --green:#17a34a; --red:#e5484d; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:400 17px/1.55 "GT Walsheim Pro", -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  main { max-width:688px; margin:0 auto; padding:88px 24px 64px; }
+  header { text-align:center; }
+  .icon { width:64px; height:64px; }
+  h1 { font-size:clamp(2.8rem, 8vw, 4rem); line-height:1.05; letter-spacing:-.035em; margin:14px 0 10px; font-weight:500; }
+  h1 span { color:var(--blue); }
+  .lede { font-size:1.2rem; margin:0 auto 22px; }
+  .lede span { color:var(--blue); }
+  .acts { display:flex; gap:8px; justify-content:center; }
+  .btn { font:500 .95rem "GT Walsheim Pro", system-ui, sans-serif; padding:10px 20px; border-radius:9px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer; transition:transform .1s ease-out; }
+  .btn:active { transform:scale(.97); }
+  a.btn:hover { text-decoration:none; }
+  .btn { display:inline-flex; align-items:center; gap:8px; }
+  .btn svg { width:16px; height:16px; fill:currentColor; flex:none; }
+  .btn svg { position:relative; top:-1px; }
+  .btn.quiet { background:#fff; color:var(--ink); border-color:var(--line); }
+  .btn.off { cursor:default; }
+  .btn.off:active { transform:none; }
+  kbd { display:inline-block; min-width:1.8em; padding:.05em .4em; text-align:center; font:500 .88em "GT Walsheim Pro", system-ui, sans-serif; color:var(--ink); background:#fff; border:1px solid var(--line); border-bottom-width:3px; border-radius:7px; }
+  .cta { margin-top:26px; display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  .lede b { color:var(--ink); font-weight:500; }
+  a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+  .link { font-size:.95rem; font-weight:500; }
+
+  /* The demo plays by itself: copy an address, a code arrives and gets copied, plain paste gives the code, Hunch gives the address. */
+  .demo { position:relative; margin:0 auto; border:1px solid var(--line); border-radius:20px; padding:22px; background:#fff; box-shadow:0 24px 60px -32px rgba(15,23,40,.3); overflow:hidden; }
+  .msg { background:var(--wash); border-radius:14px 14px 14px 4px; padding:10px 14px; font-size:.95rem; display:inline-block; }
+  .msg mark, .toast mark { background:none; color:inherit; border-radius:5px; padding:1px 3px; margin:0 -3px; transition:background .2s ease, color .2s ease; }
+  mark.sel { background:rgba(47,127,240,.22); }
+  .toast { position:absolute; top:16px; right:16px; width:250px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; font-size:.88rem; box-shadow:0 14px 34px -14px rgba(15,23,40,.35); transform:translateX(120%); opacity:0; transition:transform .45s cubic-bezier(.2,.9,.3,1), opacity .3s ease; }
+  .toast.in { transform:none; opacity:1; }
+  .toast small { display:block; color:var(--soft); font-size:.76rem; }
+  .board { display:flex; align-items:center; gap:8px; margin:18px 0; min-height:34px; font-size:.82rem; color:var(--soft); flex-wrap:wrap; }
+  .chip { font-size:.85rem; color:var(--ink); padding:5px 10px; border-radius:8px; background:var(--wash); opacity:0; transform:translateY(6px) scale(.96); transition:opacity .25s ease, transform .25s ease, background .2s ease, color .2s ease; }
+  .chip.in { opacity:1; transform:none; }
+  .chip.pick { background:var(--ink); color:#fff; }
+  .field { display:grid; grid-template-columns:72px 1fr 18px; align-items:center; gap:8px; margin-top:8px; }
+  .field label { color:var(--soft); font-size:.9rem; }
+  .box { height:40px; border:1px solid var(--line); border-radius:10px; padding:0 12px; display:flex; align-items:center; font-size:.93rem; white-space:nowrap; overflow:hidden; transition:border-color .2s ease, box-shadow .2s ease, color .2s ease; }
+  .field.on .box { border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,127,240,.15); }
+  .field.on .box::after { content:""; width:1.5px; height:18px; background:var(--blue); margin-left:1px; animation:blink 1s steps(1) infinite; }
+  .field.bad .box { border-color:var(--red); color:var(--red); }
+  .field.good .box { border-color:var(--green); }
+  .mark { font-size:.9rem; font-weight:500; }
+  .field.bad .mark { color:var(--red); } .field.good .mark { color:var(--green); }
+  .foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:46px; min-height:34px; }
+  .say { font-size:.98rem; }
+  .keys { display:flex; gap:4px; opacity:0; transition:opacity .15s ease; }
+  .bar { display:flex; justify-content:flex-end; margin:56px 0 8px; }
+  .again { font:500 .85rem "GT Walsheim Pro", system-ui, sans-serif; color:var(--soft); background:none; border:0; padding:4px 2px; cursor:pointer; }
+  .again:hover { color:var(--ink); }
+  .keys.show { opacity:1; }
+  .keys kbd { transition:transform .1s ease-out, background .1s ease-out, color .1s ease-out; }
+  .keys.down kbd { transform:translateY(2px); background:var(--ink); color:#fff; border-color:var(--ink); }
+  /* Hunch's own bubble, by the cursor: it looks first, then pastes. */
+  .pill { position:absolute; z-index:2; display:flex; align-items:center; gap:8px; padding:7px 12px 7px 10px; font-size:.85rem; background:rgba(255,255,255,.86); backdrop-filter:blur(14px) saturate(180%); -webkit-backdrop-filter:blur(14px) saturate(180%); border:1px solid var(--line); border-radius:11px; box-shadow:0 12px 30px -12px rgba(15,23,40,.4); opacity:0; transform:translateY(-4px) scale(.96); transform-origin:top left; transition:opacity .18s ease-out, transform .18s ease-out; pointer-events:none; }
+  .pill.in { opacity:1; transform:none; }
+  .pill i { width:13px; height:13px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--blue); animation:spin .7s linear infinite; }
+  .pill.done i { animation:none; border:0; background:var(--green); position:relative; }
+  .pill.done i::after { content:""; position:absolute; left:4px; top:2px; width:3px; height:6px; border:solid #fff; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes blink { 50% { opacity:0; } }
+
+  h2 { font-size:1.15rem; font-weight:500; margin:72px 0 6px; text-align:center; }
+  .sub { color:var(--soft); margin-bottom:22px; text-align:center; }
+  .flow { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+  .step { border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .art { height:132px; background:#ebebeb; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 8px; font:500 9px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
+  .txt { padding:14px 16px 18px; text-align:center; }
+  .step em { display:block; margin:0 auto 8px; text-align:center; font-style:normal; font-size:.72rem; font-weight:500; color:#fff; background:var(--ink); width:20px; height:20px; line-height:20px; border-radius:50%; }
+  .step b { display:block; font-weight:500; margin-bottom:3px; }
+  .step p { color:var(--soft); font-size:.92rem; line-height:1.4; }
+  /* the app's bubble */
+  .bub { background:#f5f5f5; border:1px solid #fff; border-radius:10px; box-shadow:0 0 0 .5px rgba(0,0,0,.12), 0 8px 18px -6px rgba(0,0,0,.3); text-align:left; }
+  .num { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; min-width:13px; height:13px; padding:0 3px; border-radius:4px; background:#dedede; color:#6f6f76; font-size:8px; }
+  /* 1: keys, as the app's last onboarding screen draws them */
+  .cap { width:48px; height:48px; border-radius:11px; background:#fff; box-shadow:0 0 0 .5px rgba(0,0,0,.14), 0 4px 0 #cfcfd2, 0 10px 14px -6px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; font:500 20px -apple-system, system-ui, sans-serif; color:#1b1b1d; }
+  /* 2: the front window, captured, and the recent copies */
+  .snap { position:relative; padding:5px; }
+  .snap::before, .snap::after { content:""; position:absolute; width:9px; height:9px; border:2px solid #1b1b1d; }
+  .snap::before { left:0; top:0; border-right:0; border-bottom:0; } .snap::after { right:0; bottom:0; border-left:0; border-top:0; }
+  .win { display:block; width:66px; background:#fff; border-radius:7px; box-shadow:0 0 0 .5px rgba(0,0,0,.15), 0 6px 14px -6px rgba(0,0,0,.3); padding:14px 6px 6px; position:relative; overflow:hidden; text-align:left; }
+  .win::before { content:""; position:absolute; top:4px; left:6px; width:4px; height:4px; border-radius:50%; background:#ff5f57; box-shadow:6px 0 0 #febc2e, 12px 0 0 #28c840; }
+  .win small { display:block; font-size:7px; font-weight:400; color:#6f6f76; margin:0 0 2px; }
+  .win i { display:block; height:11px; border-radius:3px; box-shadow:0 0 0 .5px rgba(0,0,0,.2); margin-bottom:5px; }
+  .win i.cur { box-shadow:0 0 0 1.5px #2f7ff0; position:relative; } .win i.cur::after { content:""; position:absolute; left:3px; top:2px; width:1px; height:7px; background:#2f7ff0; }
+  .rows { width:78px; padding:3px; } .rows.wide { width:146px; }
+  .rows i { display:flex; align-items:center; gap:4px; font-style:normal; padding:4px 5px; border-radius:7px; white-space:nowrap; }
+  .rows i span { flex:1; overflow:hidden; text-overflow:ellipsis; }
+  .rows i.yes { background:#e2e2e2; }
+  .rows i::before { content:"⎘"; color:#6f6f76; font-size:9px; }
+  /* 3: whose model it is (the app's own glossy tiles), then the pick */
+  .pickc { display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .tiles { display:flex; gap:5px; }
+  .tile { width:20px; height:20px; border-radius:6px; background:linear-gradient(#575757, #212121); box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 2px 4px -1px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; }
+  .tile svg { width:12px; height:12px; fill:#fff; }
+  .pickc .rows i { padding:3px 5px; }
+  /* 4: the field, and the app's "pasted" bubble under it */
+  .res { display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
+  .inp { display:flex; align-items:center; width:128px; height:22px; padding:0 7px; border-radius:6px; background:#fff; box-shadow:0 0 0 1.5px #2f7ff0, 0 0 0 4px rgba(47,127,240,.18); font-weight:400; }
+  .inp u { width:1px; height:11px; background:#2f7ff0; margin-left:1px; animation:blink 1s steps(1) infinite; }
+  .ok { display:inline-flex; align-items:center; gap:5px; padding:5px 8px 5px 6px; }
+  .ok::before { content:"✓"; width:11px; height:11px; border-radius:50%; background:#1faa59; color:#fff; font-size:7px; line-height:11px; text-align:center; }
+
+  .feats { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+  .feat { border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .shot { background:#ebebeb; height:200px; padding:16px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .shot img { max-width:100%; max-height:100%; width:auto; height:auto; }
+  .shot.small img { max-width:72%; }
+  /* The first card plays like a short clip: a field, the keys, Hunch looking under it, then the text lands. */
+  .reel { position:relative; display:block; padding:0; font:400 14px -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
+  .reel label, .reel .in { z-index:1; }
+  .reel label { position:absolute; left:14%; top:22px; font-size:11px; color:#6f6f76; }
+  .reel .in { position:absolute; left:14%; top:40px; width:72%; height:36px; padding:0 11px; display:flex; align-items:center; border-radius:9px; background:#fff; box-shadow:0 0 0 1.5px #2f7ff0, 0 0 0 4.5px rgba(47,127,240,.18); }
+  /* The text takes no room until it's pasted, so the cursor waits at the start and ends up after it. */
+  .reel .in span { display:inline-block; overflow:hidden; white-space:nowrap; max-width:0; animation:r4 6.5s step-end infinite; }
+  @keyframes r4 { 0%, 57% { max-width:0; } 58%, 97% { max-width:240px; } 98%, 100% { max-width:0; } }
+  .reel .in u { width:1.5px; height:17px; background:#2f7ff0; margin-left:1px; animation:blink 1s steps(1) infinite; }
+  .reel img, .reel .k { position:absolute; opacity:0; animation:6.5s ease-in-out infinite; }
+  .reel img { max-width:none; max-height:none; width:76%; left:7.5%; top:64px; }
+  .reel .k { display:flex; gap:7px; right:14%; bottom:26px; animation-name:r1; } .reel .k .cap { width:40px; height:40px; font-size:17px; }
+  .reel .l { animation-name:r2; } .reel .p { animation-name:r3; }
+  @keyframes r1 { 0%, 3% { opacity:0; transform:none; } 7%, 14% { opacity:1; transform:none; } 17% { opacity:1; transform:translateY(3px); } 21% { opacity:1; transform:none; } 28%, 100% { opacity:0; } }
+  @keyframes r2 { 0%, 20% { opacity:0; transform:translateY(-4px) scale(.97); } 25%, 54% { opacity:1; transform:none; } 58%, 100% { opacity:0; } }
+  @keyframes r3 { 0%, 56% { opacity:0; } 58%, 94% { opacity:1; } 99%, 100% { opacity:0; } }
+  /* Secrets card: the app's list, with what goes to the model and what is held back. */
+  .keep { font:400 13px -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
+  .keep .bub { width:84%; max-width:330px; padding:5px; border-radius:14px; }
+  .keep .r { display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:9px; }
+  .keep .r span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .keep .r small { font-size:11px; color:#6f6f76; white-space:nowrap; }
+  .keep .r svg { width:14px; height:14px; flex:none; fill:none; stroke:#6f6f76; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .keep .held { background:#fdecec; } .keep .held span { letter-spacing:.5px; }
+  .keep .held small { color:#e5484d; font-weight:500; display:flex; align-items:center; gap:4px; } .keep .held svg { stroke:#e5484d; }
+  .shot.paper { background:#f6f6f7; }
+  .feat div + div { padding:14px 16px 18px; text-align:center; }
+  .feat h3 { font-size:1.02rem; font-weight:500; margin-bottom:4px; }
+  .feat p { color:var(--soft); font-size:.94rem; }
+  .plain { color:var(--soft); max-width:32em; margin:0 auto; text-align:center; }
+  footer { text-align:center; color:var(--soft); font-size:.88rem; margin-top:72px; padding-top:20px; border-top:1px solid var(--line); }
+  @media (max-width:720px) { .toast { width:210px; } .feats, .flow { grid-template-columns:1fr; } main { padding-top:56px; } }
+  @media (prefers-reduced-motion: reduce) { .field.on .box::after, .inp u { animation:none; } .reel img, .reel .k, .reel .in span { animation:none; } .reel .p { opacity:1; } .reel .in span { max-width:none; } * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img class="icon" src="/icon.png" alt="" width="64" height="64">
+    <h1>Hunch</h1>
+    <p class="lede">AI powered pasting <span>:)</span></p>
+    <div class="acts"><a class="btn off" aria-disabled="true" title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a><a class="btn quiet off" aria-disabled="true" title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a></div>
+  </header>
+
+  <div class="bar"><button class="again" id="again" type="button">↻ Replay</button></div>
+  <section class="demo" aria-label="Demo: you copy an address, then a login code arrives and you copy that. Plain paste now gives the code in the address field. Hunch pastes the address there and the code in the code field.">
+    <div class="msg">Send it to <mark id="addr">14 Hill Road, Bandra West</mark></div>
+    <div class="toast" id="toast"><small>Messages · now</small>Your login code is <mark id="otp">482 913</mark></div>
+    <div class="board">Copied <span class="chip" id="c1">14 Hill Road, Bandra West</span><span class="chip" id="c2">482 913</span></div>
+    <div class="field" id="fa"><label>Address</label><div class="box"></div><span class="mark"></span></div>
+    <div class="field" id="fo"><label>Code</label><div class="box"></div><span class="mark"></span></div>
+    <div class="pill" id="pill"><i></i><span id="pilltext">Looking…</span></div>
+    <div class="foot"><span class="say" id="say"></span><span class="keys" id="keys"><kbd id="k1">⌘</kbd><kbd id="k2">C</kbd></span></div>
+  </section>
+
+  <h2>How it works</h2>
+  <p class="sub">Paste what you meant, not what you copied last.</p>
+  <section class="flow" aria-label="How Hunch works, in four steps">
+    <div class="step"><div class="art" aria-hidden="true"><span class="cap">⌥</span><span class="cap">V</span></div><div class="txt"><em>1</em><b>You press <kbd>⌥</kbd> <kbd>V</kbd></b><p>In any text field, in any app on your Mac.</p></div></div>
+    <div class="step"><div class="art" aria-hidden="true"><span class="snap"><span class="win"><small>Name</small><i></i><small>Email</small><i class="cur"></i></span></span><span class="bub rows"><i><span>14 Hill Road…</span></i><i><span>482 913</span></i><i><span>maya@exam…</span></i></span></div><div class="txt"><em>2</em><b>Hunch looks</b><p>It sees the window in front and your recent copies.</p></div></div>
+    <div class="step"><div class="art" aria-hidden="true"><span class="pickc"><span class="tiles"><span class="tile" title="Claude"><svg viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></span><span class="tile" title="Codex and OpenAI"><svg viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span><span class="tile" title="Gemini"><svg viewBox="0 0 24 24"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg></span></span><span class="bub rows wide"><i><span>14 Hill Road…</span><s class="num">1</s></i><i><span>482 913</span><s class="num">2</s></i><i class="yes"><span>maya@example.com</span><s class="num">3</s></i></span></span></div><div class="txt"><em>3</em><b>The model picks</b><p>Claude, Codex or Gemini chooses the copy that fits.</p></div></div>
+    <div class="step"><div class="art" aria-hidden="true"><span class="res"><span class="inp">maya@example.com<u></u></span><span class="bub ok">maya@example.com</span></span></div><div class="txt"><em>4</em><b>Hunch pastes it</b><p>Right where your cursor is, with no extra step.</p></div></div>
+  </section>
+
+  <h2>What you'll see</h2>
+  <p class="sub">A small bubble by your cursor. Nothing else to manage.</p>
+  <section class="feats">
+    <div class="feat"><div class="shot reel" role="img" aria-label="A short loop: the keys Option and V are pressed, Hunch's bubble shows Looking, then it shows the pasted email address with a green tick and Not it? with the shortcut"><label>Email</label><span class="in"><span>sam@example.com</span><u></u></span><span class="k"><span class="cap">⌥</span><span class="cap">V</span></span><img class="l" src="/shots/looking.png" alt=""><img class="p" src="/shots/pasted.png" alt=""></div><div><h3>The right one, pasted</h3><p>It pastes and tells you what it chose. Not it? Press <kbd>⌥</kbd> <kbd>V</kbd> again for the next best.</p></div></div>
+    <div class="feat"><div class="shot"><img src="/shots/pick.png" alt="Hunch's bubble listing three recent copies with the apps they came from" loading="lazy"></div><div><h3>Not sure? It asks</h3><p>When nothing clearly fits, you get a short list right by your cursor.</p></div></div>
+    <div class="feat"><div class="shot"><img src="/shots/images.png" alt="Hunch's bubble listing three copied images with thumbnails" loading="lazy"></div><div><h3>Images too</h3><p><kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>V</kbd> does the same for screenshots and pictures.</p></div></div>
+    <div class="feat"><div class="shot keep" role="img" aria-label="Three copies in Hunch's list. An email and an address are marked Sent. A GitHub token is masked and marked Not sent."><div class="bub">
+      <div class="r"><svg viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="2"/><path d="M2.5 5l5.5 4 5.5-4"/></svg><span>maya@example.com</span><small>Sent</small></div>
+      <div class="r"><svg viewBox="0 0 16 16"><path d="M8 14s4.5-4 4.5-7.5a4.5 4.5 0 0 0-9 0C3.500 10 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.5"/></svg><span>14 Hill Road, Bandra West</span><small>Sent</small></div>
+      <div class="r held"><svg viewBox="0 0 16 16"><circle cx="5.500" cy="10.500" r="3"/><path d="M7.700 8.300L13 3M11 5l1.500 1.500"/></svg><span>ghp_••••••••••••</span><small><svg viewBox="0 0 16 16"><rect x="3.500" y="7" width="9" height="6.500" rx="1.500"/><path d="M5.500 7V5a2.500 2.500 0 0 1 5 0v2"/></svg>Not sent</small></div>
+    </div></div><div><h3>Secrets stay put</h3><p>Copies that look like passwords or keys are masked and never sent.</p></div></div>
+  </section>
+  <h2>Models</h2>
+  <p class="plain">Works with Claude Code or Codex if you're signed in, or your own Anthropic, OpenAI or Gemini key.</p>
+
+  <h2>Privacy</h2>
+  <p class="plain">Hunch looks at your screen only when you press the shortcut. What it sees goes to the model you chose, never to us. Anything that looks like a password or key stays on your Mac.</p>
+
+  <footer>Made by <a href="https://sushant.tech">Sushant</a></footer>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Everything runs a little slower than feels natural when you already know the story: a visitor is seeing it cold.
+  // Starting a new run bumps `run`; a wait left over from an older run then gives up, which ends that run.
+  let run = 0;
+  const wait = ms => new Promise((done, stop) => { const mine = run; setTimeout(() => mine === run ? done() : stop('replaced'), still ? 0 : ms * 1.45); });
+  const say = text => $('say').textContent = text;
+
+  async function press(a, b) {
+    $('k1').textContent = a; $('k2').textContent = b;
+    $('keys').classList.add('show');
+    await wait(350);
+    $('keys').classList.add('down');
+    await wait(240);
+    $('keys').classList.remove('down');
+  }
+  function fill(field, text, right) {
+    field.className = 'field ' + (right ? 'good' : 'bad');
+    field.querySelector('.box').textContent = text;
+    field.querySelector('.mark').textContent = right ? '✓' : '✗';
+  }
+  // What Hunch does on ⌥V: its bubble opens under the cursor, it looks, then it pastes.
+  async function hunch(field, chip, text) {
+    const pill = $('pill');
+    field.classList.add('on');
+    await wait(800);
+    await press('⌥', 'V');
+    pill.className = 'pill'; $('pilltext').textContent = 'Looking…';
+    pill.style.top = field.offsetTop + field.offsetHeight + 4 + 'px';
+    pill.style.left = field.querySelector('.box').offsetLeft + 10 + 'px';
+    pill.classList.add('in');
+    await wait(1700);
+    // Then it simply puts the right thing in: the bubble goes and the text is there.
+    pill.classList.remove('in');
+    fill(field, text, true);
+    await wait(1300);
+  }
+  function empty(field) { field.className = 'field'; field.querySelector('.box').textContent = ''; field.querySelector('.mark').textContent = ''; }
+
+  const seen = new Promise(done => {
+    const eye = new IntersectionObserver(found => { if (found[0].isIntersecting) { eye.disconnect(); done(); } }, { threshold: 0.6 });
+    eye.observe(document.querySelector('.demo'));
+  });
+
+  async function play() {
+    run++;
+    const [addr, otp, c1, c2, fa, fo, demo] = ['addr', 'otp', 'c1', 'c2', 'fa', 'fo'].map($).concat(document.querySelector('.demo'));
+    demo.classList.remove('over');
+    [fa, fo].forEach(empty); [c1, c2].forEach(c => c.className = 'chip'); [addr, otp].forEach(m => m.classList.remove('sel'));
+    $('toast').classList.remove('in'); $('pill').classList.remove('in'); $('keys').classList.remove('show', 'down');
+
+    say('You copy an address.');
+    await wait(700); addr.classList.add('sel');
+    await press('⌘', 'C'); c1.classList.add('in');
+    await wait(900); addr.classList.remove('sel');
+
+    say('Then a code arrives. You copy that too.');
+    $('toast').classList.add('in');
+    await wait(1100); otp.classList.add('sel');
+    await press('⌘', 'C'); c2.classList.add('in');
+    await wait(900); otp.classList.remove('sel'); $('toast').classList.remove('in');
+
+    say('Back at the form, paste gives you the code.');
+    fa.classList.add('on');
+    await wait(900);
+    await press('⌘', 'V'); fill(fa, '482 913', false);
+    await wait(1900);
+
+    say('With Hunch, you just press ⌥V.');
+    empty(fa);
+    await hunch(fa, c1, '14 Hill Road, Bandra West');
+    await hunch(fo, c2, '482 913');
+    say('Same shortcut, right thing in each field.');
+    demo.classList.add('over');
+    $('keys').classList.remove('show');
+  }
+  const start = () => play().catch(() => {});
+
+  say('You copy an address.');
+  seen.then(() => wait(900)).then(start, () => {});
+  $('again').addEventListener('click', start);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.build/
+build/
+.DS_Store
+icon-options.png
+# The website font is licensed, so it is not in this repository.
+site/fonts/
+site/.vercel/
