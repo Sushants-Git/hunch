@@ -39,8 +39,8 @@
   li.wide .txt { padding-bottom:14px; }
   .shots { display:grid; grid-template-columns:1fr 1fr; gap:16px 12px; padding:0 22px 20px; counter-reset:shot; }
   .shot .art { border-radius:12px; height:176px; min-height:0; }
-  .shot p { display:grid; grid-template-columns:1.1em 1fr; gap:6px; margin-top:9px; color:var(--soft); font-size:.9rem; line-height:1.45; }
-  .shot p::before { counter-increment:shot; content:counter(shot, lower-alpha); color:var(--ink); font-weight:500; }
+  .shot p { display:grid; grid-template-columns:auto 1fr; gap:9px; margin-top:9px; color:var(--soft); font-size:.9rem; line-height:1.45; }
+  .shot p::before { counter-increment:shot; content:counter(shot, lower-alpha); color:var(--ink); font-weight:500; font-size:.72rem; width:20px; height:20px; line-height:19px; text-align:center; border-radius:50%; background:#ebebeb; margin-top:1px; }
   .shot b { color:var(--ink); font-weight:500; }
   .txt p { color:var(--soft); font-size:.94rem; }
   .txt b { color:var(--ink); font-weight:500; }
