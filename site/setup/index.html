@@ -23,12 +23,13 @@
   .icon { width:64px; height:64px; display:block; margin:0 auto; }
   h1 { font-size:clamp(2.2rem, 7vw, 3rem); line-height:1.08; letter-spacing:-.03em; font-weight:500; margin:14px 0 10px; }
   .lede { color:var(--soft); }
-  ol { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:14px; }
-  /* The shortcut for people who use Terminal. It has to run before the disk image is opened, so it comes first. */
-  .skip { margin-top:56px; padding:14px 16px; border:1px dashed #d5d9e0; border-radius:16px; display:grid; gap:10px; }
+  ol { list-style:none; padding:0; margin:56px 0 0; display:grid; gap:14px; }
+  /* Step 3 by Terminal. It clears the flag on the disk image, so Hunch has to be dragged over again afterwards. */
+  .skip { margin:0 22px 14px; padding:14px 16px; border:1px dashed #d5d9e0; border-radius:12px; display:grid; gap:10px; }
   .skip p { color:var(--soft); font-size:.9rem; }
   .skip b { color:var(--ink); font-weight:500; }
   .skip .cmd { margin:0; }
+  .or { padding:0 22px 10px; color:var(--soft); font-size:.9rem; }
   li { border:1px solid var(--line); border-radius:16px; overflow:hidden; display:grid; grid-template-columns:200px 1fr; }
   /* The same grey stage and system type the app's own screens use. */
   .art { background:#ebebeb; min-height:132px; display:flex; align-items:center; justify-content:center; gap:10px; font:500 10px/1.2 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
@@ -102,11 +103,6 @@
     <p class="lede">Your download should start by itself. If it didn't, <a id="dl" href="https://github.com/Sushants-Git/hunch/releases/latest/download/Hunch.dmg">download Hunch here</a>.</p>
   </header>
 
-  <div class="skip">
-    <p><b>Use Terminal?</b> Run this first and skip step 3.</p>
-    <div class="cmd"><code id="cmd">xattr -c ~/Downloads/Hunch*.dmg</code><button id="copy" type="button">Copy</button></div>
-  </div>
-
   <ol>
     <li>
       <div class="art" aria-hidden="true"><div class="bub file"><img src="/icon.png" alt=""><span>Hunch.dmg<small>3.3 MB · Done</small></span></div></div>
@@ -120,6 +116,11 @@
       <div class="txt"><em>3</em><h2>Let macOS open it</h2>
         <p>macOS blocks apps without a paid Apple signature. You do this once.</p>
       </div>
+      <div class="skip">
+        <p><b>With Terminal:</b> run this, then do steps 1 and 2 again. Hunch opens with no warning.</p>
+        <div class="cmd"><code id="cmd">xattr -c ~/Downloads/Hunch*.dmg</code><button id="copy" type="button">Copy</button></div>
+      </div>
+      <p class="or">Or with clicks:</p>
       <div class="shots">
         <div class="shot">
           <div class="art" aria-hidden="true"><div class="bub dlg"><img src="/icon.png" alt="">"Hunch" Not Opened<small>Apple could not verify "Hunch" is free of malware.</small><span class="key">Move to Trash</span><span class="key go">Done</span></div></div>
