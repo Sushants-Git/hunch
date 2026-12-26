@@ -151,9 +151,15 @@ struct SetupView: View {
         }
     }
 
+    /// macOS 27.3 stopped listing apps that ask for Accessibility, so there the person adds Hunch by hand.
+    private static var grantHint: String {
+        if #available(macOS 27.3, *) { return "Click + under the list and pick Hunch. Allow it for all apps." }
+        return "Switch Hunch on in the list. Not there? Click + and pick it."
+    }
+
     private var subtitle: String? {
         switch step {
-        case .allow: hasRequestedAccess && !app.hasPermissions ? "Not in the list? Click + under it and pick Hunch." : nil
+        case .allow: hasRequestedAccess && !app.hasPermissions ? Self.grantHint : nil
         case .copy, .keys: nil
         case .connect: "It does the guessing."
         case .paste: "Hunch figures out which copy goes where."
@@ -282,7 +288,7 @@ enum Permission {
 
     /// The first Grant only asks macOS: its prompt has its own button to System Settings, and opening
     /// Settings as well leaves that prompt behind. macOS won't ask twice, so later Grants open Settings.
-    /// macOS 27 shows no prompt for Accessibility at all, so there the first Grant opens Settings too.
+    /// macOS 27.3 shows no prompt for Accessibility at all, so there the first Grant opens Settings too.
     func request() {
         let askedKey = "asked.\(self)"
         // The Accessibility prompt comes back every launch; the Screen Recording one only ever shows once.
@@ -294,7 +300,7 @@ enum Permission {
             switch self {
             case .accessibility:
                 AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-                if #available(macOS 27, *) { openSystemSettings() }
+                if #available(macOS 27.3, *) { openSystemSettings() }
             case .screen:
                 CGRequestScreenCaptureAccess()
             }

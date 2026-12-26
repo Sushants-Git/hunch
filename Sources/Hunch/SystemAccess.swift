@@ -32,7 +32,15 @@ final class MacSystem: SystemAccess {
     private var askedForTextDetails: Set<pid_t> = []
 
     var frontProcessID: pid_t { NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0 }
-    var canPaste: Bool { AXIsProcessTrusted() }
+    var canPaste: Bool {
+        // macOS 27.3 lets people allow Accessibility for chosen apps only, and still reports the app as trusted.
+        // Hunch pastes into whichever app is in front, so it asks about all of them.
+        if #available(macOS 27.3, *) {
+            let allApps = [kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications]
+            return AXIsProcessTrustedWithOptions(allApps as CFDictionary)
+        }
+        return AXIsProcessTrusted()
+    }
     var canCaptureScreen: Bool { CGPreflightScreenCaptureAccess() }
 
     // MARK: Clipboard
