@@ -1,7 +1,6 @@
 import HunchCore
 import SwiftUI
 
-/// First run, five short steps: allow, connect, copy three things, press the key, then the two keys to remember.
 struct SetupView: View {
     enum Step: Int, CaseIterable { case allow, connect, copy, paste, keys }
 

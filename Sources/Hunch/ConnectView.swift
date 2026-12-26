@@ -1,7 +1,6 @@
 import HunchCore
 import SwiftUI
 
-/// Pick how Hunch reaches a model, and see at once whether it works. Used in setup and in Settings.
 struct ConnectView: View {
     let app: AppModel
     /// In Settings: show only the chosen connection until asked to change it.

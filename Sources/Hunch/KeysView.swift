@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// The last screen of setup: the two shortcuts as keys you can actually press.
 struct KeysView: View {
     let app: AppModel
     @State private var heldModifierFlags: NSEvent.ModifierFlags = []

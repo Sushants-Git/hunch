@@ -53,7 +53,6 @@ struct Keycap: View {
     }
 }
 
-/// "Paste ↵": what a key does, for the bar along the bottom.
 struct KeyHint: View {
     let title: String
     let keys: [String]

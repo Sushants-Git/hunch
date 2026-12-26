@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The mark of whoever runs the model, so the choices can be told apart at a glance.
 /// Outlines from the Simple Icons project. The marks belong to their owners.
 struct Logo: View {
     let connection: Connection

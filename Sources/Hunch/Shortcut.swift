@@ -19,7 +19,6 @@ struct Shortcut: Codable, Equatable {
 
     var name: String { keyLabels.joined() }
 
-    /// Why this can't be a system-wide shortcut, if it can't.
     var problem: String? {
         if modifiers & (optionKey | controlKey) != 0 { return nil }
         if modifiers & cmdKey != 0, modifiers & shiftKey != 0 { return nil }
