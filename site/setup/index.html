@@ -51,8 +51,7 @@
   .file small { display:block; color:#6f6f76; font-size:9px; font-weight:400; }
   .app { text-align:center; }
   .app img, .folder { width:44px; height:44px; display:block; margin:0 auto 5px; }
-  .folder { border-radius:9px; background:linear-gradient(#7cc8ff, #3f9bf2); position:relative; height:36px; margin-top:8px; }
-  .folder::before { content:""; position:absolute; left:0; top:-6px; width:20px; height:10px; border-radius:5px 5px 0 0; background:#7cc8ff; }
+  svg.folder { height:38px; margin-top:6px; }
   .arrow { color:#6f6f76; font-size:16px; margin-bottom:14px; }
   /* macOS's own boxes, drawn small. A blue ring marks the thing to click. */
   .dlg { width:128px; padding:12px 10px 10px; text-align:center; }
@@ -100,7 +99,7 @@
       <div class="txt"><em></em><h2>Open Hunch.dmg</h2><p>It's in Downloads. If there are several, open the newest.</p></div>
     </li>
     <li>
-      <div class="art" aria-hidden="true"><div class="app"><span class="folder"></span>Applications</div><span class="arrow">←</span><div class="app"><img src="/icon.png" alt="">Hunch</div></div>
+      <div class="art" aria-hidden="true"><div class="app"><svg class="folder" viewBox="0 0 44 38"><defs><linearGradient id="fold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7cc8ff"/><stop offset="1" stop-color="#3f9bf2"/></linearGradient></defs><path fill="url(#fold)" d="M0 7a5 5 0 0 1 5-5h10.300a4 4 0 0 1 3 1.350L21 6.500h17a6 6 0 0 1 6 6V32a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z"/></svg>Applications</div><span class="arrow">←</span><div class="app"><img src="/icon.png" alt="">Hunch</div></div>
       <div class="txt"><em></em><h2>Drag Hunch into Applications</h2><p>Onto the folder beside it. Then eject the Hunch disk.</p></div>
     </li>
     <li class="wide">
