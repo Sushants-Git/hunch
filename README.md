@@ -3,7 +3,7 @@
 <p align="center">AI powered pasting :)<br>Press ⌥V and the copy that belongs in the field gets pasted, not just the last thing you copied.</p>
 <p align="center"><a href="https://hunch.sushant.tech/setup/"><b>Download for Mac</b></a> · <a href="https://hunch.sushant.tech">Website</a></p>
 
-<p align="center"><img src="site/shots/pasted.png" width="330" alt="Hunch pasted an email address and shows what it chose"></p>
+<p align="center"><img src="site/shots/demo.gif" width="720" alt="You copy an address, then a promo code. Normal paste puts the code in the address field. Hunch puts the address there, then the code in the promo field."></p>
 
 | Not sure? It asks | Images too (⌥⇧V) |
 | :-: | :-: |
