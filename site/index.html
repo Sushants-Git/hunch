@@ -208,7 +208,7 @@
   <p class="plain">Works with Claude Code or Codex if you're signed in, or your own Anthropic, OpenAI or Gemini key.</p>
 
   <h2>Privacy</h2>
-  <p class="plain">Hunch looks at your screen only when you press the shortcut. What it sees goes straight to the model you chose, never to us. Each copy is checked against a list of patterns for passwords, keys and tokens, and a match never leaves your Mac. The list is in Settings, with examples, and you can add your own patterns. The code is <a href="https://github.com/Sushants-Git/hunch">open</a>, so you can check all of this.</p>
+  <p class="plain">Hunch looks at your screen only when you press the shortcut. What it sees goes straight to the model you chose, never to us. Each copy is checked against a list of patterns for passwords, keys and tokens, and a match never leaves your Mac. The list is in Settings, with examples, and you can add your own patterns. The code is <a href="https://github.com/Sushants-Git/hunch">open</a>, so you can check all of this. This site counts visits and downloads with Vercel Analytics, which sets no cookies.</p>
 
   <footer>Made by <a href="https://sushant.tech">Sushant</a></footer>
 </main>
@@ -295,5 +295,7 @@
   seen.then(() => wait(900)).then(start, () => {});
   $('again').addEventListener('click', start);
 </script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

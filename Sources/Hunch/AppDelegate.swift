@@ -4,205 +4,243 @@ import Observation
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let app = Hunch(desk: MacDesk())
-    private lazy var panel = PillPanel(app: app)
-    private let popover = NSPopover()
-    private var item: NSStatusItem?
+    private let app = AppModel(system: MacSystem())
+    private lazy var pillPanel = PillPanel(app: app)
+    private lazy var recentPanel = RecentPanel()
+    private var statusItem: NSStatusItem?
     private var windows: [String: NSWindow] = [:]
-    private var summon: HotKey?
-    private var summonImage: HotKey?
-    private var borrowed: [HotKey] = []
+    private var contentHeights: [String: CGFloat] = [:]
+    private var textHotKey: HotKey?
+    private var imageHotKey: HotKey?
+    /// Escape, Return, arrows and 1 to 3, held only while the pill is showing.
+    private var pillHotKeys: [HotKey] = []
+    private var outsideClickMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.mainMenu = Self.editMenu()
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = Self.menuBarIcon
-        item.button?.action = #selector(toggleRecent)
-        item.button?.target = self
-        self.item = item
-        popover.behavior = .transient
-        popover.animates = false
+        NSApp.mainMenu = Self.makeMainMenu()
+        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = Self.menuBarIcon
+        statusItem.button?.action = #selector(toggleRecentPanel)
+        statusItem.button?.target = self
+        self.statusItem = statusItem
 
-        app.brain.warm()
+        app.modelClient.warmUp()
         Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [app] _ in
-            MainActor.assumeIsolated { app.watchClipboard(); app.checkPermissions() }
+            MainActor.assumeIsolated {
+                app.recordNewClip()
+                app.checkPermissions()
+            }
         }.tolerance = 0.1
-        follow({ [app] in [app.shortcut.name, app.imageShortcut.name, String(app.recording)] }) { [weak self] _ in self?.listen() }
-        follow({ [app] in app.pill }) { [weak self] in self?.pillChanged($0) }
+        observe { [app] in
+            [app.textShortcut.name, app.imageShortcut.name, String(app.isRecordingShortcut)]
+        } onChange: { [weak self] _ in
+            self?.registerShortcuts()
+        }
+        observe { [app] in app.pill } onChange: { [weak self] in self?.pillDidChange($0) }
         app.openSettings = { [weak self] in self?.showSettings() }
-        app.holdFront = { [weak self] in self?.holdFront() }
-        app.offerModels()
+        app.keepWindowsInFront = { [weak self] in self?.keepWindowsInFront() }
+        app.refreshModels()
         // Keep the model list in step with the provider: ask again each time Hunch comes to the front (opening
         // Settings does that), so a model added or dropped in Codex shows up without a restart.
-        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [app] _ in
-            MainActor.assumeIsolated { app.offerModels() }
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [app] _ in
+            MainActor.assumeIsolated { app.refreshModels() }
         }
         // Opening the app by hand should show something. Starting with the Mac at login should stay out of the way.
-        let event = NSAppleEventManager.shared().currentAppleEvent
-        let atLogin = event?.eventID == kAEOpenApplication && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        if needsSetup || !atLogin { showFront() }
+        let launchEvent = NSAppleEventManager.shared().currentAppleEvent
+        let wasLaunchedAtLogin = launchEvent?.eventID == kAEOpenApplication
+            && launchEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if needsSetup || !wasLaunchedAtLogin { showMainWindow() }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { app.brain.stop() }
+    func applicationWillTerminate(_ notification: Notification) { app.modelClient.stop() }
 
     /// Opening the app again is how people look for a menu bar app: show them something.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showFront()
+        showMainWindow()
         return false
     }
 
-    private var needsSetup: Bool { !app.ready || !UserDefaults.standard.bool(forKey: "setUp") }
+    private var hasFinishedSetup: Bool { UserDefaults.standard.bool(forKey: "setUp") }
+    private var needsSetup: Bool { !app.hasPermissions || !hasFinishedSetup }
 
-    /// Runs `act` now and after every change.
-    private func follow<T>(_ read: @escaping @MainActor () -> T, _ act: @escaping @MainActor (T) -> Void) {
-        act(withObservationTracking(read) { [weak self] in
-            Task { @MainActor in self?.follow(read, act) }
+    /// Calls `onChange` with the value now, and again after every change to the observable state `read` uses.
+    private func observe<Value>(_ read: @escaping @MainActor () -> Value, onChange: @escaping @MainActor (Value) -> Void) {
+        onChange(withObservationTracking(read) { [weak self] in
+            Task { @MainActor in self?.observe(read, onChange: onChange) }
         })
     }
 
-    private func listen() {
-        summon?.release()
-        summonImage?.release()
-        (summon, summonImage) = (nil, nil)
-        guard !app.recording else { return }
-        summon = HotKey(app.shortcut.key, app.shortcut.modifiers) { [app] in app.summon() }
-        summonImage = HotKey(app.imageShortcut.key, app.imageShortcut.modifiers) { [app] in app.summon(images: true) }
-        let taken = (summon == nil, summonImage == nil)
-        if taken != app.taken { app.taken = taken }
+    // MARK: Hotkeys
+
+    private func registerShortcuts() {
+        textHotKey?.release()
+        imageHotKey?.release()
+        textHotKey = nil
+        imageHotKey = nil
+        guard !app.isRecordingShortcut else { return }
+        textHotKey = HotKey(app.textShortcut.key, app.textShortcut.modifiers) { [app] in app.startGuess() }
+        imageHotKey = HotKey(app.imageShortcut.key, app.imageShortcut.modifiers) { [app] in app.startGuess(images: true) }
+        let unavailable = (textHotKey == nil, imageHotKey == nil)
+        if unavailable != app.unavailableShortcuts { app.unavailableShortcuts = unavailable }
     }
 
-    private func pillChanged(_ pill: Pill?) {
-        // Escape, Return, arrows and 1-3 belong to Hunch only while the pill is asking for them.
-        borrowed.forEach { $0.release() }
-        borrowed = []
-        var clickable = false
+    private func registerPillHotKey(_ key: Int, _ action: @escaping (AppModel) -> Void) {
+        if let hotKey = HotKey(key, action: { [app] in action(app) }) { pillHotKeys.append(hotKey) }
+    }
+
+    private func pillDidChange(_ pill: Pill?) {
+        pillHotKeys.forEach { $0.release() }
+        pillHotKeys = []
+        var isClickable = false
         switch pill {
-        case .looking: borrow(kVK_Escape) { $0.dismiss() }
+        case .looking:
+            registerPillHotKey(kVK_Escape) { $0.dismiss() }
         case .pick(let clips):
-            clickable = true
-            borrow(kVK_Escape) { $0.dismiss() }
-            borrow(kVK_Return) { $0.choose($0.selected) }
-            borrow(kVK_DownArrow) { $0.move(1) }
-            borrow(kVK_UpArrow) { $0.move(-1) }
-            for (index, key) in [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3].prefix(clips.count).enumerated() { borrow(key) { $0.choose(index) } }
-        case .allow:
-            clickable = true
-            borrow(kVK_Escape) { $0.dismiss() }
-            borrow(kVK_Return) { $0.grant() }
-        case .fix:
-            clickable = true
-            borrow(kVK_Escape) { $0.dismiss() }
-            borrow(kVK_Return) { $0.fix() }
-        case .pasted, .note, nil: break
+            isClickable = true
+            registerPillHotKey(kVK_Escape) { $0.dismiss() }
+            registerPillHotKey(kVK_Return) { $0.choose($0.selectedIndex) }
+            registerPillHotKey(kVK_DownArrow) { $0.moveSelection(by: 1) }
+            registerPillHotKey(kVK_UpArrow) { $0.moveSelection(by: -1) }
+            for (index, key) in [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3].prefix(clips.count).enumerated() {
+                registerPillHotKey(key) { $0.choose(index) }
+            }
+        case .needsPermission:
+            isClickable = true
+            registerPillHotKey(kVK_Escape) { $0.dismiss() }
+            registerPillHotKey(kVK_Return) { $0.grantMissingPermission() }
+        case .needsSetup:
+            isClickable = true
+            registerPillHotKey(kVK_Escape) { $0.dismiss() }
+            registerPillHotKey(kVK_Return) { $0.openSettingsFromPill() }
+        case .pasted, .note, nil:
+            break
         }
-        panel.ignoresMouseEvents = !clickable
-        // A click anywhere else closes the bubble. Clicks on the bubble itself never reach this.
-        if pill != nil, outside == nil {
-            outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [app] _ in
+        pillPanel.ignoresMouseEvents = !isClickable
+        // A click anywhere else closes the pill. Clicks on the pill itself never reach a global monitor.
+        if pill != nil, outsideClickMonitor == nil {
+            let mouseDowns: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+            outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: mouseDowns) { [app] _ in
                 Task { @MainActor in app.dismiss() }
             }
-        } else if pill == nil, let watching = outside {
-            NSEvent.removeMonitor(watching)
-            outside = nil
+        } else if pill == nil, let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            outsideClickMonitor = nil
         }
         if pill != nil {
-            if !panel.isVisible || pill == .looking { panel.place(at: app.anchor) }
-            panel.orderFrontRegardless()
+            if !pillPanel.isVisible || pill == .looking { pillPanel.place(at: app.pillAnchor) }
+            pillPanel.orderFrontRegardless()
         } else {
-            Task { [app, panel] in
-                try? await Task.sleep(for: .milliseconds(220))  // let it fade
-                if app.pill == nil { panel.orderOut(nil) }
+            Task { [app, pillPanel] in
+                // Let it fade out first.
+                try? await Task.sleep(for: .milliseconds(220))
+                if app.pill == nil { pillPanel.orderOut(nil) }
             }
         }
-    }
-
-    private var outside: Any?
-
-    private func borrow(_ key: Int, _ act: @escaping (Hunch) -> Void) {
-        if let hotKey = HotKey(key, action: { [app] in act(app) }) { borrowed.append(hotKey) }
     }
 
     // MARK: Windows
 
-    @objc private func toggleRecent() {
-        guard let button = item?.button else { return }
-        if popover.isShown { return popover.close() }
-        popover.contentViewController = NSHostingController(rootView: RecentView(app: app) { [weak self] place in
-            self?.popover.close()
-            switch place {
-            case .setup: self?.showFront()
+    @objc private func toggleRecentPanel() {
+        guard let button = statusItem?.button else { return }
+        // A click on the icon while the list is open has already closed it: don't open it straight back up.
+        if recentPanel.isVisible || recentPanel.closedDate.timeIntervalSinceNow > -0.25 { return recentPanel.close() }
+        let content = NSHostingController(rootView: RecentView(app: app) { [weak self] destination in
+            self?.recentPanel.close()
+            switch destination {
+            case .setup: self?.showMainWindow()
             case .settings: self?.showSettings()
             case .quit: NSApp.terminate(nil)
             }
         })
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        recentPanel.show(content, under: button)
+    }
+
+    private func showMainWindow() {
+        if !hasFinishedSetup {
+            showSetup()
+        } else if !app.hasPermissions {
+            showPermissionsOnly()
+        } else {
+            showSettings()
+        }
     }
 
     private func showSetup() {
-        show("setup", title: "") { [weak self] in
-            SetupView(app: self!.app, finish: {
-                UserDefaults.standard.set(true, forKey: "setUp")
-                self?.windows["setup"]?.close()
-            }, resize: { height in self?.fit("setup", height: height) },
-               step: self!.app.ready ? (self!.app.connected ? .copy : .connect) : .allow)
+        let firstUnfinishedStep: SetupView.Step = !app.hasPermissions ? .allow : app.isConnected ? .copy : .connect
+        showWindow("setup", title: "") {
+            SetupView(
+                app: app,
+                finish: { [weak self] in
+                    UserDefaults.standard.set(true, forKey: "setUp")
+                    self?.windows["setup"]?.close()
+                },
+                resize: { [weak self] height in self?.fitWindow("setup", toContentHeight: height) },
+                step: firstUnfinishedStep)
         }
     }
 
     /// After an update macOS can forget a permission. That needs one small screen, not the whole first run again.
-    private func showAllow() {
-        show("setup", title: "") { [weak self] in
-            SetupView(app: self!.app, finish: { self?.windows["setup"]?.close() }, resize: { height in self?.fit("setup", height: height) }, alone: true)
+    private func showPermissionsOnly() {
+        showWindow("setup", title: "") {
+            SetupView(
+                app: app,
+                finish: { [weak self] in self?.windows["setup"]?.close() },
+                resize: { [weak self] height in self?.fitWindow("setup", toContentHeight: height) },
+                showsOnlyPermissions: true)
         }
     }
 
-    /// What to show someone who opens Hunch.
-    private func showFront() {
-        if !UserDefaults.standard.bool(forKey: "setUp") { showSetup() } else if !app.ready { showAllow() } else { showSettings() }
+    private func showSettings() {
+        showWindow("settings", title: "Hunch") { SettingsView(app: app) }
     }
 
     /// A system prompt (the Keychain password, say) hands the screen to whichever app was behind it when it closes,
-    /// and macOS may turn down a single request to come forward. So float the window above the rest for a moment,
+    /// and macOS may turn down a single request to come forward. So float the windows above the rest for a moment,
     /// and keep asking until Hunch is really the front app.
-    private func holdFront() {
-        let open = windows.values.filter(\.isVisible)
-        guard !open.isEmpty else { return showSettings() }
-        open.forEach { $0.level = .floating; $0.orderFrontRegardless() }
+    private func keepWindowsInFront() {
+        let visibleWindows = windows.values.filter(\.isVisible)
+        guard !visibleWindows.isEmpty else { return showSettings() }
+        visibleWindows.forEach {
+            $0.level = .floating
+            $0.orderFrontRegardless()
+        }
         Task {
             for _ in 0..<12 {
                 if !NSApp.isActive {
                     NSApp.activate(ignoringOtherApps: true)
                     NSRunningApplication.current.activate(options: [.activateAllWindows])
                 }
-                open.forEach { $0.makeKeyAndOrderFront(nil) }
+                visibleWindows.forEach { $0.makeKeyAndOrderFront(nil) }
                 try? await Task.sleep(for: .milliseconds(200))
             }
-            open.forEach { $0.level = .normal }
+            visibleWindows.forEach { $0.level = .normal }
         }
     }
 
     /// Makes a window exactly as tall as what's in it, keeping its top edge where it is.
-    private var heights: [String: CGFloat] = [:]
-
-    private func fit(_ name: String, height: CGFloat) {
+    private func fitWindow(_ name: String, toContentHeight contentHeight: CGFloat) {
         // The first screen reports its height while its window is still being made: keep it for when the window exists.
-        heights[name] = height
+        contentHeights[name] = contentHeight
         guard let window = windows[name] else { return }
         var frame = window.frame
-        // When the content runs under the title bar, the window is exactly as tall as the content: adding the bar's height left a gap at the bottom.
-        let tall = window.styleMask.contains(.fullSizeContentView) ? height : window.frameRect(forContentRect: CGRect(x: 0, y: 0, width: frame.width, height: height)).height
-        guard abs(tall - frame.height) > 0.5 else { return }
-        frame.origin.y += frame.height - tall
-        frame.size.height = tall
+        // When the content runs under the title bar, the window is exactly as tall as the content.
+        // Adding the bar's height there would leave a gap at the bottom.
+        let frameHeight = window.styleMask.contains(.fullSizeContentView)
+            ? contentHeight
+            : window.frameRect(forContentRect: CGRect(x: 0, y: 0, width: frame.width, height: contentHeight)).height
+        guard abs(frameHeight - frame.height) > 0.5 else { return }
+        frame.origin.y += frame.height - frameHeight
+        frame.size.height = frameHeight
         window.setFrame(frame, display: true, animate: window.isVisible)
     }
 
-    private func showSettings() { show("settings", title: "Hunch") { [app] in SettingsView(app: app) } }
-
-    private func show(_ name: String, title: String, _ view: () -> some View) {
+    private func showWindow(_ name: String, title: String, _ makeContent: () -> some View) {
         if windows[name] == nil {
-            let host = NSHostingController(rootView: view())
-            if name != "settings" {
+            let isSettings = name == "settings"
+            let host = NSHostingController(rootView: makeContent())
+            if !isSettings {
                 // The content already runs under the title bar. Left alone, the host adds the bar's height again
                 // and forces the window that much taller than its content.
                 host.sizingOptions = []
@@ -210,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             let window = NSWindow(contentViewController: host)
             window.styleMask = [.titled, .closable, .fullSizeContentView]
-            if name == "settings" { window.styleMask.remove(.fullSizeContentView) }
+            if isSettings { window.styleMask.remove(.fullSizeContentView) }
             window.title = title
             window.titlebarAppearsTransparent = true
             window.backgroundColor = NSColor(Color.paper)
@@ -221,8 +259,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.center()
             windows[name] = window
             // With the host no longer sizing the window, give it its width here; the content reports its own height.
-            if name != "settings" { window.setFrame(CGRect(x: 0, y: 0, width: 440, height: heights[name] ?? 300), display: false) }
-            if let height = heights[name] { fit(name, height: height) }
+            if !isSettings {
+                window.setFrame(CGRect(x: 0, y: 0, width: 440, height: contentHeights[name] ?? 300), display: false)
+            }
+            if let contentHeight = contentHeights[name] { fitWindow(name, toContentHeight: contentHeight) }
             window.center()
         }
         // A menu bar app isn't frontmost when asked to show a window: insist, or it opens behind everything.
@@ -237,39 +277,95 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         windows[name] = nil
     }
 
-    // MARK: Bits
+    // MARK: Menu bar
 
     /// Never seen, but without it ⌘V does nothing in our own fields.
-    private static func editMenu() -> NSMenu {
-        let edit = NSMenu(title: "Edit")
-        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy), keyEquivalent: "c")
-        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
-        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
-        let file = NSMenu(title: "Hunch")
-        file.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
-        file.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate), keyEquivalent: "q")
-        let main = NSMenu()
-        for menu in [file, edit] { main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu }
-        return main
+    private static func makeMainMenu() -> NSMenu {
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        let appMenu = NSMenu(title: "Hunch")
+        appMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
+        appMenu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        let mainMenu = NSMenu()
+        for menu in [appMenu, editMenu] {
+            mainMenu.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu
+        }
+        return mainMenu
     }
 
-    /// A text cursor caught blinking, as in the app icon: there, fading, nearly gone, and the outline where it was.
     static let menuBarIcon: NSImage = {
         let image = NSImage(size: CGSize(width: 18, height: 18), flipped: false) { _ in
-            for (slot, strength) in [1.0, 0.55, 0.3].enumerated() {
-                NSColor.black.withAlphaComponent(strength).setFill()
-                NSBezierPath(roundedRect: CGRect(x: 1.5 + Double(slot) * 4.2, y: 3, width: 2.4, height: 12), xRadius: 1.2, yRadius: 1.2).fill()
+            for (position, opacity) in [1.0, 0.55, 0.3].enumerated() {
+                NSColor.black.withAlphaComponent(opacity).setFill()
+                let bar = CGRect(x: 1.5 + Double(position) * 4.2, y: 3, width: 2.4, height: 12)
+                NSBezierPath(roundedRect: bar, xRadius: 1.2, yRadius: 1.2).fill()
             }
-            let ghost = NSBezierPath(roundedRect: CGRect(x: 14.4, y: 3.3, width: 1.9, height: 11.4), xRadius: 0.95, yRadius: 0.95)
-            ghost.lineWidth = 0.7
-            ghost.setLineDash([1.6, 1.4], count: 2, phase: 0)
+            let outline = NSBezierPath(roundedRect: CGRect(x: 14.4, y: 3.3, width: 1.9, height: 11.4), xRadius: 0.95, yRadius: 0.95)
+            outline.lineWidth = 0.7
+            outline.setLineDash([1.6, 1.4], count: 2, phase: 0)
             NSColor.black.withAlphaComponent(0.6).setStroke()
-            ghost.stroke()
+            outline.stroke()
             return true
         }
         image.isTemplate = true
         image.accessibilityDescription = "Hunch"
         return image
     }()
+}
+
+final class RecentPanel: NSPanel {
+    private(set) var closedDate = Date.distantPast
+    private var outsideClickMonitor: Any?
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .popUpMenu
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary]
+    }
+
+    override var canBecomeKey: Bool { true }
+
+    func show(_ content: NSViewController, under button: NSStatusBarButton) {
+        guard let buttonFrame = button.window?.convertToScreen(button.convert(button.bounds, to: nil)) else { return }
+        contentViewController = content
+        let view = content.view
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 12
+        view.layer?.cornerCurve = .continuous
+        view.layer?.masksToBounds = true
+        view.layer?.borderWidth = 0.5
+        view.layer?.borderColor = NSColor.separatorColor.cgColor
+        let size = view.fittingSize
+        let screen = (button.window?.screen ?? NSScreen.main)?.visibleFrame ?? buttonFrame
+        // Centred under the icon, kept on the screen.
+        let x = min(max(buttonFrame.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
+        setFrame(NSRect(x: x, y: buttonFrame.minY - 6 - size.height, width: size.width, height: size.height), display: true)
+        makeKeyAndOrderFront(nil)
+        invalidateShadow()
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        close()
+    }
+
+    override func cancelOperation(_ sender: Any?) { close() }
+
+    override func close() {
+        if isVisible { closedDate = Date() }
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        outsideClickMonitor = nil
+        super.close()
+    }
 }

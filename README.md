@@ -24,7 +24,7 @@ Rather use Terminal? Run this before you open the disk image and macOS won't blo
 
 Then follow Hunch's own setup. It asks for two permissions, Accessibility and Screen Recording. Click **Grant** beside each.
 
-- **Accessibility.** On macOS 27 this opens a page titled "System & App Protection Override", with a warning that lists five things. Click **OK** beside each one, then **Allow System & App Protection Override**, and confirm with Touch ID. On older macOS, switch Hunch on in the list.
+- **Accessibility.** On macOS 27.3 this opens a page titled "System & App Protection Override", and Hunch is not in the list. Click **+**, pick Hunch, click **OK** beside each of the five warnings, then **Allow System & App Protection Override**, and confirm with Touch ID. Allow it for all apps, not chosen ones. On older macOS, switch Hunch on in the list.
 - **Screen Recording.** Switch Hunch on in the list that opens.
 
 Needs macOS 15 or later.

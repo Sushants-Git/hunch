@@ -5,7 +5,8 @@ public enum ClaudeStream {
     public static func question(_ text: String, jpegs: [Data]) throws -> Data {
         var content: [[String: Any]] = []
         for jpeg in jpegs {
-            content.append(["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]])
+            let source = ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]
+            content.append(["type": "image", "source": source])
         }
         content.append(["type": "text", "text": text])
         let message: [String: Any] = ["type": "user", "message": ["role": "user", "content": content]]
@@ -18,7 +19,6 @@ public enum ClaudeStream {
         let is_error: Bool?
     }
 
-    /// The final answer, or the problem Claude reported, if this line holds one.
     public static func result(in line: String) -> (text: String, failed: Bool)? {
         guard line.contains("\"result\""), let line = try? JSONDecoder().decode(Line.self, from: Data(line.utf8)),
               line.type == "result" else { return nil }

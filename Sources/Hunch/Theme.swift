@@ -1,31 +1,31 @@
 import HunchCore
 import SwiftUI
 
-/// The visual language: neutral greys, system type, one red used sparingly.
 extension Color {
-    private static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(nsColor: NSColor(name: nil) { look in
-            let rgb = look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: CGFloat(rgb >> 16 & 255) / 255, green: CGFloat(rgb >> 8 & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            return NSColor(
+                srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255,
+                alpha: 1)
         })
     }
-    static let paper = pair(0xF6F6F7, 0x1C1C1F)
-    static let card = pair(0xFFFFFF, 0x252529)
-    static let ink = pair(0x1B1B1D, 0xEFEFF1)
-    static let quiet = pair(0x6F6F76, 0x97979F)
-    static let line = pair(0xE3E3E6, 0x323237)
-    static let wash = pair(0xE9E9EC, 0x303035)
-    static let accent = pair(0xF2545B, 0xFF6363)
-    static let good = pair(0x1FA85A, 0x4BCB7F)
+
+    static let paper = adaptive(light: 0xF6F6F7, dark: 0x1C1C1F)
+    static let card = adaptive(light: 0xFFFFFF, dark: 0x252529)
+    static let ink = adaptive(light: 0x1B1B1D, dark: 0xEFEFF1)
+    static let quiet = adaptive(light: 0x6F6F76, dark: 0x97979F)
+    static let line = adaptive(light: 0xE3E3E6, dark: 0x323237)
+    static let wash = adaptive(light: 0xE9E9EC, dark: 0x303035)
+    static let accent = adaptive(light: 0xF2545B, dark: 0xFF6363)
+    static let good = adaptive(light: 0x1FA85A, dark: 0x4BCB7F)
 }
 
 extension Animation {
-    /// No bounce: nothing here was thrown.
     static let settle = Animation.spring(duration: 0.28, bounce: 0)
 }
 
 extension Clip {
-    /// A small picture of what kind of thing this is.
     var symbol: String {
         guard case .text(let text) = content else { return "photo" }
         if isSecret { return "key" }
@@ -40,7 +40,6 @@ extension Clip {
     }
 }
 
-/// A key, as printed on the keyboard.
 struct Keycap: View {
     let label: String
 
@@ -54,7 +53,6 @@ struct Keycap: View {
     }
 }
 
-/// "Paste ↵": what a key does, for the bar along the bottom.
 struct KeyHint: View {
     let title: String
     let keys: [String]
@@ -68,9 +66,8 @@ struct KeyHint: View {
     }
 }
 
-/// The one button that moves things forward.
 struct MainButton: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -79,11 +76,10 @@ struct MainButton: ButtonStyle {
             .padding(.horizontal, 14)
             .frame(height: 28)
             .background(Color.ink.opacity(configuration.isPressed ? 0.8 : 1), in: .rect(cornerRadius: 7, style: .continuous))
-            .opacity(enabled ? 1 : 0.3)
+            .opacity(isEnabled ? 1 : 0.3)
     }
 }
 
-/// A smaller, greyer button for everything else.
 struct SoftButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -95,92 +91,92 @@ struct SoftButton: ButtonStyle {
     }
 }
 
-/// Text that acts like a button, without the furniture.
 struct QuietButton: ButtonStyle {
-    /// A colour for the one button that needs to stand out.
     var tint: Color?
-    @State private var over = false
+    @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(tint ?? (over || configuration.isPressed ? Color.ink : Color.quiet))
+            .foregroundStyle(tint ?? (isHovered || configuration.isPressed ? Color.ink : Color.quiet))
             .padding(.horizontal, 7).frame(height: 24)
-            .background(Color.ink.opacity(over ? 0.07 : 0), in: .rect(cornerRadius: 6, style: .continuous))
+            .background(Color.ink.opacity(isHovered ? 0.07 : 0), in: .rect(cornerRadius: 6, style: .continuous))
             .contentShape(.rect)
-            .onHover { over = $0 }
+            .onHover { isHovered = $0 }
     }
 }
 
 /// Small pictures of copied images, made once. Decoding a full screenshot for every row redraw is slow.
-enum Thumbs {
+enum ThumbnailCache {
     private static let cache = NSCache<NSUUID, NSImage>()
 
     static func image(for clip: Clip) -> NSImage? {
-        if let made = cache.object(forKey: clip.id as NSUUID) { return made }
+        if let cached = cache.object(forKey: clip.id as NSUUID) { return cached }
         guard case .image(let data, _, _) = clip.content, let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let small = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 240,
               ] as CFDictionary) else { return nil }
-        let image = NSImage(cgImage: small, size: .zero)
+        let image = NSImage(cgImage: thumbnail, size: .zero)
         cache.setObject(image, forKey: clip.id as NSUUID)
         return image
     }
 }
 
-/// A clip on one line: what it is, what it says, where it came from.
 struct ClipRow<Trailing: View>: View {
     let clip: Clip
-    let lit: Bool
+    let isHighlighted: Bool
     @ViewBuilder var trailing: Trailing
-    /// True while the pointer is on the "kept private" mark.
-    @State var explaining = false
 
     var body: some View {
         HStack(spacing: 10) {
             if clip.isImage {
                 Group {
-                    if let image = Thumbs.image(for: clip) { Image(nsImage: image).resizable().scaledToFill() } else { Color.wash }
+                    if let image = ThumbnailCache.image(for: clip) {
+                        Image(nsImage: image).resizable().scaledToFill()
+                    } else {
+                        Color.wash
+                    }
                 }
                 .frame(width: 56, height: 36).clipShape(.rect(cornerRadius: 5))
                 .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.ink.opacity(0.12)) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Image").font(.system(size: 13)).foregroundStyle(Color.ink)
-                    Text(clip.date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))).font(.system(size: 11)).foregroundStyle(Color.quiet)
+                    Text(clip.date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
+                        .font(.system(size: 11)).foregroundStyle(Color.quiet)
                 }
             } else {
                 Glyph(clip.symbol).font(.system(size: 12)).foregroundStyle(Color.quiet).frame(width: 20)
                 Text(clip.title).font(.system(size: 13)).foregroundStyle(Color.ink).lineLimit(1)
                 if clip.isSecret {
-                    // Looks like a password or key: the model was never shown it.
-                    Text("*").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.accent)
-                        .frame(width: 18, height: 22).contentShape(.rect)
-                        .onHover { explaining = $0 }
+                    Text("Not sent").font(.system(size: 10, weight: .medium)).foregroundStyle(Color.quiet)
+                        .padding(.horizontal, 6).frame(height: 17)
+                        .background(Color.ink.opacity(0.08), in: .capsule)
+                        .fixedSize()
                         .help("Looks like a password or key. Not sent to the model.")
                         .accessibilityLabel("Not sent to the model")
                 }
             }
             Spacer(minLength: 12)
-            Text(explaining ? "Not sent to the model" : clip.app).font(.system(size: 12)).foregroundStyle(explaining ? Color.accent : Color.quiet).lineLimit(1).fixedSize()
+            Text(clip.app).font(.system(size: 12)).foregroundStyle(Color.quiet).lineLimit(1).fixedSize()
             trailing
         }
         .padding(.horizontal, 8).frame(height: clip.isImage ? 48 : 36)
-        .background(Color.ink.opacity(lit ? 0.08 : 0), in: .rect(cornerRadius: 8, style: .continuous))
+        .background(Color.ink.opacity(isHighlighted ? 0.08 : 0), in: .rect(cornerRadius: 8, style: .continuous))
         .contentShape(.rect)
     }
 }
 
-/// Every icon in Hunch: a filled, rounded glyph. The same idea as Habi's icons, where
-/// soft geometric shapes are chosen so icons and type read as one family.
+/// Every icon in Hunch: a filled, rounded SF Symbol, so icons and type read as one family.
 func Glyph(_ name: String) -> some View {
     Image(systemName: name).symbolVariant(.fill).fontDesign(.rounded)
 }
 
-/// Answers the press itself, at once: the button dips and darkens under the pointer.
 struct PressDown: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.black.opacity(configuration.isPressed ? 0.28 : 0)) }
+            .overlay {
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.black.opacity(configuration.isPressed ? 0.28 : 0))
+            }
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
