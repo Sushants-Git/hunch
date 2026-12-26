@@ -11,11 +11,33 @@
 
 ## Install
 
-Download [Hunch.dmg](https://github.com/Sushants-Git/hunch/releases/latest/download/Hunch.dmg), drag Hunch into Applications, then run this once, because the app isn't signed with a paid Apple account:
+Download [Hunch.dmg](https://github.com/Sushants-Git/hunch/releases/latest/download/Hunch.dmg), open it, drag Hunch into Applications and eject the Hunch disk. The app isn't signed with a paid Apple account, so macOS blocks it the first time. You only do this once:
 
-    xattr -cr /Applications/Hunch.app
+1. Open Hunch. macOS says it was not opened. Click **Done**, not Move to Trash.
+2. Open **System Settings**, pick **Privacy & Security** in the sidebar and scroll a long way down to **Security**.
+3. Click **Open Anyway** beside "Hunch was blocked", then **Open Anyway** again in the box that appears.
+4. Confirm with Touch ID or your password. Hunch opens.
 
-No Terminal? Open Hunch, then click **Open Anyway** in System Settings → Privacy & Security. Needs macOS 15 or later.
+Rather use Terminal? Run this before you open the disk image and macOS won't block Hunch at all:
+
+    xattr -c ~/Downloads/Hunch.dmg
+
+Then follow Hunch's own setup. It asks for two permissions, Accessibility and Screen Recording. Click **Grant** beside each.
+
+- **Accessibility.** On macOS 27 this opens a page titled "System & App Protection Override", with a warning that lists five things. Click **OK** beside each one, then **Allow System & App Protection Override**, and confirm with Touch ID. On older macOS, switch Hunch on in the list.
+- **Screen Recording.** Switch Hunch on in the list that opens.
+
+Needs macOS 15 or later.
+
+### If something gets in the way
+
+- **macOS offers "Move to Trash".** That is the highlighted button on both warnings. Click **Done** on the first and **Open Anyway** on the second.
+- **Hunch isn't in the permission list.** Click **+** under the list and pick Hunch from Applications.
+- **Open Anyway isn't there.** It only shows up after you've clicked **Done** on the first warning. Open Hunch again, click Done, then look.
+- **System Settings opens on Software Update.** It does that when an update is waiting. Pick **Privacy & Security** in the sidebar.
+- **There are several Hunch disks in Finder's sidebar.** They're left over from earlier installs. Eject them all.
+- **`xattr -cr /Applications/Hunch.app` says "Operation not permitted".** macOS stops a terminal from changing apps in Applications, with or without `sudo`. Use the steps above, or clear the flag on the disk image before you open it, as shown.
+- **The download is named `Hunch (1).dmg`.** You had an older copy in Downloads. Open the newest one; for the Terminal command, put its name in quotes: `xattr -c ~/Downloads/"Hunch (1).dmg"`.
 
 ## Privacy
 
