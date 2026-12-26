@@ -13,7 +13,6 @@
 <style>
   @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProRegular.woff2) format("woff2"); font-weight:400; font-display:swap; }
   @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProMedium.woff2) format("woff2"); font-weight:500; font-display:swap; }
-  @font-face { font-family:"Geist Mono"; src:url(/mono/GeistMono.woff2) format("woff2"); font-weight:400; font-display:swap; }
   :root { --ink:#0f1728; --soft:#667085; --line:#e8ebf0; --blue:#2f7ff0; }
   * { box-sizing:border-box; margin:0; }
   body { font:400 17px/1.55 "GT Walsheim Pro", -apple-system, system-ui, sans-serif; background:#fff; color:var(--ink); -webkit-font-smoothing:antialiased; }
@@ -23,24 +22,18 @@
   .icon { width:64px; height:64px; display:block; margin:0 auto; }
   h1 { font-size:clamp(2.2rem, 7vw, 3rem); line-height:1.08; letter-spacing:-.03em; font-weight:500; margin:14px 0 10px; }
   .lede { color:var(--soft); }
-  ol { list-style:none; padding:0; margin:20px 0 0; display:grid; gap:14px; counter-reset:step; }
-  /* Two ways to install, each its own plain list. Steps are numbered by counter so both read 1, 2, 3, 4. */
-  .way { display:flex; width:max-content; margin:36px auto 0; padding:3px; gap:2px; border-radius:11px; background:#f1f3f6; }
-  .way button { border:0; background:none; padding:6px 14px; border-radius:8px; color:var(--soft); font-size:.9rem; }
-  .way button[aria-pressed="true"] { background:#fff; color:var(--ink); box-shadow:0 0 0 .5px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.08); }
-  body:not([data-way="terminal"]) .term, body[data-way="terminal"] .clicks { display:none; }
-  .term-art { padding:9px 11px; border-radius:9px; background:#1d1f24; color:#e6e8ec; font:400 10px "Geist Mono", ui-monospace, Menlo, monospace; box-shadow:0 8px 18px -8px rgba(0,0,0,.4); }
-  .term-art b { color:#6ee787; font-weight:400; }
-  li { border:1px solid var(--line); border-radius:16px; overflow:hidden; display:grid; grid-template-columns:200px 1fr; }
+  ol { list-style:none; padding:0; margin:56px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:14px; counter-reset:step; }
+  /* The two quick steps sit side by side, picture on top. The two with several clicks take the full width. */
+  li { border:1px solid var(--line); border-radius:16px; overflow:hidden; }
   /* The same grey stage and system type the app's own screens use. */
-  .art { background:#ebebeb; min-height:132px; display:flex; align-items:center; justify-content:center; gap:10px; font:500 10px/1.2 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
+  .art { background:#ebebeb; min-height:150px; display:flex; align-items:center; justify-content:center; gap:10px; font:500 10px/1.2 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
   .txt { min-width:0; padding:20px 22px; display:grid; grid-template-columns:auto minmax(0, 1fr); gap:4px 12px; align-content:center; }
   em::before { counter-increment:step; content:counter(step); }
   em { font-style:normal; font-size:.72rem; font-weight:500; color:#fff; background:var(--ink); width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; margin-top:3px; }
   h2 { font-size:1.05rem; font-weight:500; }
-  .txt p, .txt .cmd { grid-column:2; }
+  .txt p { grid-column:2; }
   /* A step with several clicks: the words on top, then a picture for each click. */
-  li.wide { display:block; }
+  li.wide { grid-column:1 / -1; }
   li.wide .txt { padding-bottom:14px; }
   .shots { display:grid; grid-template-columns:1fr 1fr; gap:16px 12px; padding:0 22px 20px; counter-reset:shot; }
   .shot .art { border-radius:12px; height:176px; min-height:0; }
@@ -51,10 +44,6 @@
   .more p { color:var(--soft); font-size:.85rem; }
   .txt p { color:var(--soft); font-size:.94rem; }
   .txt b { color:var(--ink); font-weight:500; }
-  .cmd { display:flex; align-items:center; gap:8px; margin:8px 0 0; min-width:0; padding:5px 5px 5px 14px; border:1px solid var(--line); border-radius:10px; background:#f6f7f9; }
-  code { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 .84rem "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:-.01em; }
-  button { font:500 .82rem "GT Walsheim Pro", system-ui, sans-serif; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; padding:5px 11px; cursor:pointer; transition:transform .1s ease-out; }
-  button:active { transform:scale(.97); }
   /* Small drawings */
   .bub { background:rgba(255,255,255,.82); border-radius:10px; box-shadow:0 0 0 .5px rgba(0,0,0,.1), 0 8px 18px -8px rgba(0,0,0,.3); }
   .file { display:flex; align-items:center; gap:8px; padding:9px 12px; }
@@ -93,7 +82,7 @@
   .row i { width:22px; height:13px; border-radius:99px; background:#34c759; position:relative; flex:none; }
   .row i::after { content:""; position:absolute; right:1.5px; top:1.5px; width:10px; height:10px; border-radius:50%; background:#fff; }
   footer { text-align:center; color:var(--soft); font-size:.88rem; margin-top:40px; }
-  @media (max-width:600px) { li { grid-template-columns:1fr; } main { padding-top:56px; } }
+  @media (max-width:600px) { ol { grid-template-columns:1fr; } main { padding-top:56px; } }
   @media (max-width:460px) { .shots { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -105,18 +94,7 @@
     <p class="lede">Your download should start by itself. If it didn't, <a id="dl" href="https://github.com/Sushants-Git/hunch/releases/latest/download/Hunch.dmg">download Hunch here</a>.</p>
   </header>
 
-  <div class="way" role="group" aria-label="How to install">
-    <button type="button" data-way="clicks" aria-pressed="true">With clicks</button>
-    <button type="button" data-way="terminal" aria-pressed="false">With Terminal</button>
-  </div>
-
   <ol>
-    <li class="term">
-      <div class="art" aria-hidden="true"><div class="term-art"><b>$</b> xattr -c …</div></div>
-      <div class="txt"><em></em><h2>Run this in Terminal</h2><p>It tells macOS the download is fine, so Hunch opens without a warning.</p>
-        <div class="cmd"><code id="cmd">xattr -c ~/Downloads/Hunch.dmg</code><button id="copy" type="button">Copy</button></div>
-      </div>
-    </li>
     <li>
       <div class="art" aria-hidden="true"><div class="bub file"><img src="/icon.png" alt=""><span>Hunch.dmg<small>3.3 MB · Done</small></span></div></div>
       <div class="txt"><em></em><h2>Open Hunch.dmg</h2><p>It's in Downloads. If there are several, open the newest.</p></div>
@@ -125,7 +103,7 @@
       <div class="art" aria-hidden="true"><div class="app"><span class="folder"></span>Applications</div><span class="arrow">←</span><div class="app"><img src="/icon.png" alt="">Hunch</div></div>
       <div class="txt"><em></em><h2>Drag Hunch into Applications</h2><p>Onto the folder beside it. Then eject the Hunch disk.</p></div>
     </li>
-    <li class="wide clicks">
+    <li class="wide">
       <div class="txt"><em></em><h2>Let macOS open it</h2>
         <p>macOS blocks apps without a paid Apple signature. You do this once.</p>
       </div>
@@ -150,7 +128,7 @@
     </li>
     <li class="wide">
       <div class="txt"><em></em><h2>Follow Hunch's setup</h2>
-        <p><span class="term">Open Hunch from Applications. </span>Click <b>Grant</b> beside each permission.</p>
+        <p>Click <b>Grant</b> beside each permission.</p>
       </div>
       <div class="shots">
         <div class="shot">
@@ -171,16 +149,6 @@
 <script>
   // Start the download once, a moment after the page shows. Coming back to this page later doesn't download again.
   if (location.hash !== '#done') setTimeout(() => { history.replaceState(null, '', '#done'); location.href = document.getElementById('dl').href; }, 700);
-  for (const b of document.querySelectorAll('.way button')) b.addEventListener('click', () => {
-    document.body.dataset.way = b.dataset.way;
-    for (const o of document.querySelectorAll('.way button')) o.setAttribute('aria-pressed', o === b);
-  });
-  const copy = document.getElementById('copy');
-  copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(document.getElementById('cmd').textContent); copy.textContent = 'Copied'; }
-    catch { copy.textContent = 'Select it and copy'; }
-    setTimeout(() => copy.textContent = 'Copy', 1600);
-  });
 </script>
 </body>
 </html>
