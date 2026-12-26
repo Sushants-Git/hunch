@@ -30,10 +30,14 @@
   .txt { min-width:0; padding:20px 22px; display:grid; grid-template-columns:auto minmax(0, 1fr); gap:4px 12px; align-content:center; }
   em { font-style:normal; font-size:.72rem; font-weight:500; color:#fff; background:var(--ink); width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; margin-top:3px; }
   h2 { font-size:1.05rem; font-weight:500; }
-  .txt p, .cmd { grid-column:2; }
+  .txt p, .cmd, .how { grid-column:2; }
+  /* The clicks that get past the block, counted off. */
+  .how { display:grid; gap:6px; margin:10px 0 12px; counter-reset:how; }
+  .how p { display:grid; grid-template-columns:1.1em 1fr; gap:6px; }
+  .how p::before { counter-increment:how; content:counter(how); color:var(--ink); font-weight:500; }
   .txt p { color:var(--soft); font-size:.94rem; }
   .txt b { color:var(--ink); font-weight:500; }
-  .cmd { display:flex; align-items:center; gap:8px; margin:12px 0; padding:5px 5px 5px 14px; border:1px solid var(--line); border-radius:10px; background:#f6f7f9; }
+  .cmd { display:flex; align-items:center; gap:8px; margin:8px 0 4px; padding:5px 5px 5px 14px; border:1px solid var(--line); border-radius:10px; background:#f6f7f9; }
   .txt .alt { font-size:.85rem; }
   code { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 .84rem "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:-.01em; }
   button { font:500 .82rem "GT Walsheim Pro", system-ui, sans-serif; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; padding:5px 11px; cursor:pointer; transition:transform .1s ease-out; }
@@ -69,23 +73,34 @@
   <ol>
     <li>
       <div class="art" aria-hidden="true"><div class="bub file"><img src="/icon.png" alt=""><span>Hunch.dmg<small>3.3 MB · Done</small></span></div></div>
-      <div class="txt"><em>1</em><h2>Open Hunch.dmg</h2><p>It's in your Downloads folder, or your browser's download list.</p></div>
+      <div class="txt"><em>1</em><h2>Open Hunch.dmg</h2><p>It's in your Downloads folder, or your browser's download list. If you've downloaded it before, open the newest one. It will be named something like Hunch (2).dmg.</p></div>
     </li>
     <li>
-      <div class="art" aria-hidden="true"><div class="app"><img src="/icon.png" alt="">Hunch</div><span class="arrow">→</span><div class="app"><span class="folder"></span>Applications</div></div>
-      <div class="txt"><em>2</em><h2>Drag Hunch into Applications</h2><p>Onto the folder beside it, in the window that opens.</p></div>
+      <div class="art" aria-hidden="true"><div class="app"><span class="folder"></span>Applications</div><span class="arrow">←</span><div class="app"><img src="/icon.png" alt="">Hunch</div></div>
+      <div class="txt"><em>2</em><h2>Drag Hunch into Applications</h2><p>A window opens with both in it. Drag Hunch onto the Applications folder beside it. Then eject the Hunch disk from Finder's sidebar.</p></div>
     </li>
     <li>
       <div class="art" aria-hidden="true"><div class="bub ask">Privacy &amp; Security<br><span>Open Anyway</span></div></div>
       <div class="txt"><em>3</em><h2>Let macOS open it</h2>
-        <p>macOS blocks apps that aren't signed with a paid Apple account. Paste this into Terminal once:</p>
-        <div class="cmd"><code id="cmd">xattr -cr /Applications/Hunch.app</code><button id="copy" type="button">Copy</button></div>
-        <p class="alt">No Terminal? Open Hunch, then click <b>Open Anyway</b> in System Settings → Privacy &amp; Security.</p>
+        <p>macOS blocks apps that aren't signed with a paid Apple account, so the first time takes a few clicks. You only do this once.</p>
+        <div class="how">
+          <p><span><b>Open Hunch</b> from Applications. macOS says it was not opened. Click <b>Done</b>, not Move to Trash.</span></p>
+          <p><span>Open <b>System Settings</b>, pick <b>Privacy &amp; Security</b> in the sidebar and scroll a long way down to <b>Security</b>.</span></p>
+          <p><span>Beside "Hunch was blocked to protect your Mac", click <b>Open Anyway</b>, then <b>Open Anyway</b> again in the box that appears.</span></p>
+          <p><span>Confirm with Touch ID or your password. Hunch opens.</span></p>
+        </div>
+        <p class="alt">Rather use Terminal? Run this before step 1 and macOS won't block Hunch at all:</p>
+        <div class="cmd"><code id="cmd">xattr -c ~/Downloads/Hunch.dmg</code><button id="copy" type="button">Copy</button></div>
       </div>
     </li>
     <li>
       <div class="art" aria-hidden="true"><div class="bub perm"><div>Accessibility<i></i></div><div>Screen Recording<i></i></div></div></div>
-      <div class="txt"><em>4</em><h2>Open Hunch and follow the setup</h2><p>It asks for two permissions: Accessibility, to paste for you, and Screen Recording, to see the window you're in.</p></div>
+      <div class="txt"><em>4</em><h2>Follow Hunch's setup</h2><p>It asks for two permissions: Accessibility, to paste for you, and Screen Recording, to see the window you're in. Click <b>Grant</b> beside each.</p>
+        <div class="how">
+          <p><span><b>Accessibility.</b> On macOS 27 this opens a page titled System &amp; App Protection Override, with a warning that lists five things. Click <b>OK</b> beside each one, then <b>Allow System &amp; App Protection Override</b>, and confirm with Touch ID. On older macOS, switch Hunch on in the list.</span></p>
+          <p><span><b>Screen Recording.</b> Switch Hunch on in the list that opens.</span></p>
+        </div>
+        <p class="alt">Hunch not in a list? Click <b>+</b> under it and pick Hunch from Applications.</p></div>
     </li>
   </ol>
 

@@ -252,6 +252,8 @@ enum Permission {
             }
             return
         }
+        // Asking again shows nothing, but it puts Hunch back in the Screen Recording list if macOS has forgotten it.
+        if self == .screen { CGRequestScreenCaptureAccess() }
         let pane = self == .screen ? "Privacy_ScreenCapture" : "Privacy_Accessibility"
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") { NSWorkspace.shared.open(url) }
     }
