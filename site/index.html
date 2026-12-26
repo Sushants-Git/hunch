@@ -48,7 +48,12 @@
   .menubar { display:flex; align-items:center; gap:14px; height:24px; padding:0 12px; background:rgba(255,255,255,.5); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); font:500 11px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
   .menubar span { font-weight:400; opacity:.75; }
   .desk { display:grid; grid-template-columns:1.05fr .95fr; gap:14px; padding:16px 16px 20px; align-items:start; }
-  .app { background:#fff; border-radius:11px; box-shadow:0 0 0 .5px rgba(15,23,40,.14), 0 16px 34px -16px rgba(15,23,40,.45); min-width:0; }
+  .app { background:#fff; border-radius:11px; box-shadow:0 0 0 .5px rgba(15,23,40,.12), 0 8px 18px -12px rgba(15,23,40,.3); min-width:0; transition:opacity .22s ease, transform .28s cubic-bezier(.23,1,.32,1), box-shadow .2s ease; }
+  .app.front { box-shadow:0 0 0 .5px rgba(15,23,40,.16), 0 22px 44px -16px rgba(15,23,40,.55); }
+  .app.shut { opacity:0; transform:scale(.94) translateY(8px); }
+  .app:not(.front) h3 { background-image:radial-gradient(circle at 14px 50%, #d6d9df 3.5px, transparent 4px), radial-gradient(circle at 27px 50%, #d6d9df 3.5px, transparent 4px), radial-gradient(circle at 40px 50%, #d6d9df 3.5px, transparent 4px); }
+  .url { display:inline-block; background:var(--wash); border-radius:6px; padding:0 14px; line-height:19px; font-size:.7rem; }
+  .cur { position:absolute; left:0; top:0; z-index:4; width:15px; height:21px; pointer-events:none; transform:translate(60px, 400px); transition:transform .5s cubic-bezier(.77,0,.175,1); filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
   .app h3 { height:28px; line-height:28px; text-align:center; font-size:.74rem; font-weight:500; color:var(--soft); border-bottom:1px solid var(--line); background:radial-gradient(circle at 14px 50%, #ff5f57 3.5px, transparent 4px), radial-gradient(circle at 27px 50%, #febc2e 3.5px, transparent 4px), radial-gradient(circle at 40px 50%, #28c840 3.5px, transparent 4px); }
   .pane { padding:14px; }
   .chat { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:196px; }
@@ -185,28 +190,29 @@
   </header>
 
   <div class="bar"><button class="again" id="again" type="button">↻ Replay</button></div>
-  <section class="demo" aria-label="Demo on a small Mac screen: a friend messages an address and you copy it to fill a form. He then asks for a login code, so you copy the code and send it. Back at the form, plain paste puts the code in the address field. With Hunch, the same field gets the address.">
-    <div class="menubar"><b>Safari</b><span>File</span><span>Edit</span><span>View</span></div>
+  <section class="demo" aria-label="Demo on a small Mac screen: a friend messages an address and you copy it, then open a form to fill it in. He then asks for a login code, so you copy the code and send it. Back at the form, plain paste puts the code in the address field. With Hunch, the same field gets the address.">
+    <div class="menubar"><b id="appname">Messages</b><span>File</span><span>Edit</span><span>View</span></div>
     <div class="toast" id="toast"><small>Messages · now</small>Your login code is <mark id="otp">482 913</mark></div>
     <div class="desk">
-      <div class="app">
-        <h3>Checkout</h3>
+      <div class="app shut" id="web">
+        <h3><span class="url">shop.example/checkout</span></h3>
         <div class="pane">
           <div class="field good"><label>Name</label><div class="box">Arjun Mehta</div><span class="mark">✓</span></div>
           <div class="field" id="fa"><label>Address</label><div class="box"></div><span class="mark"></span></div>
           <div class="order">Place order</div>
         </div>
       </div>
-      <div class="app">
+      <div class="app front" id="chat">
         <h3>Arjun</h3>
         <div class="pane chat">
-          <div class="msg">Order it to my place: <mark id="addr">14 Hill Road, Bandra West</mark></div>
+          <div class="msg late" id="first">Order it to my place: <mark id="addr">14 Hill Road, Bandra West</mark></div>
           <div class="msg late" id="ask">Also send me the code, it went to your phone</div>
           <div class="msg me" id="sent">482 913</div>
           <div class="reply" id="reply"></div>
         </div>
       </div>
     </div>
+    <svg class="cur" id="cur" viewBox="0 0 15 21" aria-hidden="true"><path d="M1 1v16.5l4.2-3.9 2.7 6.1 2.6-1.1-2.7-6h5.7z" fill="#111" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>
     <div class="pill" id="pill"><i></i><span id="pilltext">Looking…</span></div>
   </section>
   <div class="foot"><span class="say" id="say"></span><span class="keys" id="keys"><kbd id="k1">⌘</kbd><kbd id="k2">C</kbd></span></div>
@@ -246,16 +252,31 @@
   // Everything runs a little slower than feels natural when you already know the story: a visitor is seeing it cold.
   // Starting a new run bumps `run`; a wait left over from an older run then gives up, which ends that run.
   let run = 0;
-  const wait = ms => new Promise((done, stop) => { const mine = run; setTimeout(() => mine === run ? done() : stop('replaced'), still ? 0 : ms * 1.45); });
+  const wait = ms => new Promise((done, stop) => { const mine = run; setTimeout(() => mine === run ? done() : stop('replaced'), still ? 0 : ms); });
   const say = text => $('say').textContent = text;
 
   async function press(a, b) {
     $('k1').textContent = a; $('k2').textContent = b;
     $('keys').classList.add('show');
-    await wait(350);
+    await wait(260);
     $('keys').classList.add('down');
-    await wait(240);
+    await wait(220);
     $('keys').classList.remove('down');
+  }
+  const stage = document.querySelector('.demo');
+  // Where a spot inside `el` sits on the little screen. fx and fy run 0 to 1 across the element.
+  function spot(el, fx, fy) {
+    const outer = stage.getBoundingClientRect(), inner = el.getBoundingClientRect();
+    return [inner.left - outer.left + inner.width * fx, inner.top - outer.top + inner.height * fy];
+  }
+  async function pointAt(el, fx = 0.5, fy = 0.6) {
+    const [x, y] = spot(el, fx, fy);
+    $('cur').style.transform = `translate(${x}px, ${y}px)`;
+    await wait(560);
+  }
+  function bringToFront(app) {
+    [$('web'), $('chat')].forEach(a => a.classList.toggle('front', a === app));
+    $('appname').textContent = app === $('web') ? 'Safari' : 'Messages';
   }
   function fill(field, text, right) {
     field.className = 'field ' + (right ? 'good' : 'bad');
@@ -264,19 +285,14 @@
   }
   // What Hunch does on ⌥V: its bubble opens under the cursor, it looks, then it pastes.
   async function hunch(field, text) {
-    const pill = $('pill');
-    field.classList.add('on');
-    await wait(800);
+    const pill = $('pill'), [x, y] = spot(field.querySelector('.box'), 0, 1);
     await press('⌥', 'V');
     pill.className = 'pill'; $('pilltext').textContent = 'Looking…';
-    pill.style.top = field.offsetTop + field.offsetHeight + 4 + 'px';
-    pill.style.left = field.querySelector('.box').offsetLeft + 10 + 'px';
+    pill.style.left = x + 10 + 'px'; pill.style.top = y + 4 + 'px';
     pill.classList.add('in');
-    await wait(1700);
-    // Then it simply puts the right thing in: the bubble goes and the text is there.
+    await wait(1200);
     pill.classList.remove('in');
     fill(field, text, true);
-    await wait(1300);
   }
   function empty(field) { field.className = 'field'; field.querySelector('.box').textContent = ''; field.querySelector('.mark').textContent = ''; }
 
@@ -287,43 +303,54 @@
 
   async function play() {
     run++;
-    const [addr, otp, form, ask, sent, reply, toast] = ['addr', 'otp', 'fa', 'ask', 'sent', 'reply', 'toast'].map($);
-    empty(form); [addr, otp].forEach(m => m.classList.remove('sel')); [ask, sent, toast, $('pill')].forEach(e => e.classList.remove('in'));
+    const [addr, otp, form, first, ask, sent, reply, toast, web, chat] = ['addr', 'otp', 'fa', 'first', 'ask', 'sent', 'reply', 'toast', 'web', 'chat'].map($);
+    const box = form.querySelector('.box');
+    empty(form); [addr, otp].forEach(m => m.classList.remove('sel')); [first, ask, sent, toast, $('pill')].forEach(e => e.classList.remove('in'));
     reply.className = 'reply'; reply.textContent = 'Message'; $('keys').classList.remove('show', 'down');
+    web.classList.add('shut'); bringToFront(chat);
+    await pointAt(reply, 0.3);
 
     say('A friend sends his address. You copy it.');
-    await wait(700); addr.classList.add('sel');
-    await press('⌘', 'C');
-    await wait(900); addr.classList.remove('sel');
-
-    say('You go to fill the form.');
-    form.classList.add('on'); $('keys').classList.remove('show');
-    await wait(1300);
-
-    say('Then he asks for a login code. You copy it.');
-    ask.classList.add('in');
-    await wait(900); toast.classList.add('in');
-    await wait(1100); otp.classList.add('sel');
-    await press('⌘', 'C');
-    await wait(800); otp.classList.remove('sel');
-
-    say('You send him the code.');
-    form.classList.remove('on'); reply.classList.add('on'); reply.textContent = '';
+    first.classList.add('in');
     await wait(700);
+    await pointAt(addr, 0.9); addr.classList.add('sel');
+    await press('⌘', 'C');
+    await wait(450); addr.classList.remove('sel');
+
+    say('You open the form to fill it in.');
+    web.classList.remove('shut'); bringToFront(web);
+    await wait(350);
+    await pointAt(box, 0.2); form.classList.add('on'); $('keys').classList.remove('show');
+    await wait(500);
+
+    say('Then he asks for a login code.');
+    ask.classList.add('in');
+    await wait(650); toast.classList.add('in');
+    await wait(650);
+    await pointAt(otp, 0.8); otp.classList.add('sel');
+    await press('⌘', 'C');
+    await wait(400); otp.classList.remove('sel');
+
+    say('You send it to him.');
+    await pointAt(reply, 0.3);
+    bringToFront(chat); form.classList.remove('on'); reply.classList.add('on'); reply.textContent = '';
     await press('⌘', 'V'); reply.textContent = '482 913';
-    await wait(800);
+    await wait(500);
     reply.className = 'reply'; reply.textContent = 'Message'; sent.classList.add('in'); toast.classList.remove('in');
-    await wait(1100);
+    await wait(650);
 
     say('Back at the form, paste gives you the code.');
-    form.classList.add('on');
-    await wait(900);
+    await pointAt(box, 0.2);
+    bringToFront(web); form.classList.add('on');
+    await wait(300);
     await press('⌘', 'V'); fill(form, '482 913', false);
-    await wait(2000);
+    await wait(1500);
 
     say('With Hunch, you just press ⌥V.');
-    empty(form);
+    empty(form); form.classList.add('on');
+    await wait(450);
     await hunch(form, '14 Hill Road, Bandra West');
+    await wait(700);
     say('Hunch keeps your copies and pastes the one that fits.');
     $('keys').classList.remove('show');
   }
