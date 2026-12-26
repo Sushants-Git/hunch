@@ -56,20 +56,18 @@
   .cur { position:absolute; left:0; top:0; z-index:4; width:15px; height:21px; pointer-events:none; transform:translate(60px, 400px); transition:transform .5s cubic-bezier(.77,0,.175,1); filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
   .app h3 { height:28px; line-height:28px; text-align:center; font-size:.74rem; font-weight:500; color:var(--soft); border-bottom:1px solid var(--line); background:radial-gradient(circle at 14px 50%, #ff5f57 3.5px, transparent 4px), radial-gradient(circle at 27px 50%, #febc2e 3.5px, transparent 4px), radial-gradient(circle at 40px 50%, #28c840 3.5px, transparent 4px); }
   .pane { padding:14px; }
-  .chat { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:196px; }
-  .msg { background:var(--wash); border-radius:14px 14px 14px 4px; padding:8px 12px; font-size:.86rem; line-height:1.35; }
+  .chat { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:214px; background:#fbfbfd; border-radius:0 0 11px 11px; }
+  .msg { background:#e9e9eb; border-radius:14px 14px 14px 4px; padding:8px 12px; font-size:.86rem; line-height:1.35; }
   .msg.late, .msg.me { opacity:0; transform:translateY(6px) scale(.97); transition:opacity .25s ease, transform .25s ease; }
   .msg.me { align-self:flex-end; background:var(--blue); color:#fff; border-radius:14px 14px 4px 14px; }
   .msg.in { opacity:1; transform:none; }
-  .msg mark, .toast mark { background:none; color:inherit; border-radius:5px; padding:1px 3px; margin:0 -3px; transition:background .2s ease, color .2s ease; }
+  .msg mark { background:none; color:inherit; border-radius:5px; padding:1px 3px; margin:0 -3px; transition:background .2s ease, color .2s ease; }
   mark.sel { background:rgba(47,127,240,.22); }
-  .reply { align-self:stretch; margin-top:auto; height:32px; border:1px solid var(--line); border-radius:99px; padding:0 12px; display:flex; align-items:center; font-size:.85rem; color:var(--soft); transition:border-color .2s ease, box-shadow .2s ease; }
+  .reply { background:#fff; white-space:nowrap; overflow:hidden; align-self:stretch; margin-top:auto; height:32px; border:1px solid var(--line); border-radius:99px; padding:0 12px; display:flex; align-items:center; font-size:.85rem; color:var(--soft); transition:border-color .2s ease, box-shadow .2s ease; }
   .reply.on { border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,127,240,.15); color:var(--ink); }
-  .toast { position:absolute; top:32px; right:12px; z-index:3; width:230px; background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:14px; padding:9px 13px; font-size:.86rem; box-shadow:0 14px 34px -14px rgba(15,23,40,.4); transform:translateX(120%); opacity:0; transition:transform .45s cubic-bezier(.2,.9,.3,1), opacity .3s ease; }
-  .toast.in { transform:none; opacity:1; }
-  .toast small { display:block; color:var(--soft); font-size:.74rem; }
+  .item { display:flex; justify-content:space-between; font-size:.86rem; padding-bottom:10px; margin-bottom:2px; border-bottom:1px solid var(--line); }
+  .item b { font-weight:500; } .item span { color:var(--soft); }
   .field { display:grid; grid-template-columns:1fr 16px; align-items:center; gap:3px 6px; margin-top:10px; }
-  .field:first-child { margin-top:0; }
   .field label { grid-column:1 / -1; color:var(--soft); font-size:.76rem; }
   .box { height:36px; border:1px solid var(--line); border-radius:9px; padding:0 11px; display:flex; align-items:center; font-size:.88rem; white-space:nowrap; overflow:hidden; transition:border-color .2s ease, box-shadow .2s ease, color .2s ease; }
   .field.on .box { border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,127,240,.15); }
@@ -175,7 +173,7 @@
   .feat p { color:var(--soft); font-size:.94rem; }
   .plain { color:var(--soft); max-width:32em; margin:0 auto; text-align:center; }
   footer { text-align:center; color:var(--soft); font-size:.88rem; margin-top:72px; padding-top:20px; border-top:1px solid var(--line); }
-  @media (max-width:720px) { .toast { width:210px; } .feats, .flow { grid-template-columns:1fr; } main { padding-top:56px; } }
+  @media (max-width:720px) { .feats, .flow { grid-template-columns:1fr; } main { padding-top:56px; } }
   @media (prefers-reduced-motion: reduce) { .field.on .box::after, .inp u { animation:none; } .reel img, .reel .k, .reel .in span { animation:none; } .reel .p { opacity:1; } .reel .in span { max-width:none; } * { transition:none !important; } }
 </style>
 </head>
@@ -190,24 +188,24 @@
   </header>
 
   <div class="bar"><button class="again" id="again" type="button">↻ Replay</button></div>
-  <section class="demo" aria-label="Demo on a small Mac screen: a friend messages an address and you copy it, then open a form to fill it in. He then asks for a login code, so you copy the code and send it. Back at the form, plain paste puts the code in the address field. With Hunch, the same field gets the address.">
-    <div class="menubar"><b id="appname">Messages</b><span>File</span><span>Edit</span><span>View</span></div>
-    <div class="toast" id="toast"><small>Messages · now</small>Your login code is <mark id="otp">482 913</mark></div>
+  <section class="demo" aria-label="Demo on a small Mac screen: you are ordering pizza to a friend's place and ask him for his address. He sends it, and a promo code. You copy both. Back at the order form, plain paste puts the promo code in the address field. With Hunch, the same shortcut puts the address in the address field and the code in the promo field.">
+    <div class="menubar"><b id="appname">Safari</b><span>File</span><span>Edit</span><span>View</span></div>
     <div class="desk">
-      <div class="app shut" id="web">
-        <h3><span class="url">shop.example/checkout</span></h3>
+      <div class="app front" id="web">
+        <h3><span class="url">slicehouse.example/checkout</span></h3>
         <div class="pane">
-          <div class="field good"><label>Name</label><div class="box">Arjun Mehta</div><span class="mark">✓</span></div>
-          <div class="field" id="fa"><label>Address</label><div class="box"></div><span class="mark"></span></div>
+          <div class="item"><b>Margherita, large</b><span>₹499</span></div>
+          <div class="field" id="fa"><label>Deliver to</label><div class="box"></div><span class="mark"></span></div>
+          <div class="field" id="fp"><label>Promo code</label><div class="box"></div><span class="mark"></span></div>
           <div class="order">Place order</div>
         </div>
       </div>
-      <div class="app front" id="chat">
+      <div class="app shut" id="chat">
         <h3>Arjun</h3>
         <div class="pane chat">
-          <div class="msg late" id="first">Order it to my place: <mark id="addr">14 Hill Road, Bandra West</mark></div>
-          <div class="msg late" id="ask">Also send me the code, it went to your phone</div>
-          <div class="msg me" id="sent">482 913</div>
+          <div class="msg me" id="asked">Ordering pizza. Your address?</div>
+          <div class="msg late" id="first"><mark id="addr">14 Hill Road, Bandra West</mark></div>
+          <div class="msg late" id="second">Use my code <mark id="code">ARJUN20</mark>, it's 20% off</div>
           <div class="reply" id="reply"></div>
         </div>
       </div>
@@ -286,11 +284,13 @@
   // What Hunch does on ⌥V: its bubble opens under the cursor, it looks, then it pastes.
   async function hunch(field, text) {
     const pill = $('pill'), [x, y] = spot(field.querySelector('.box'), 0, 1);
+    field.classList.add('on');
+    await wait(300);
     await press('⌥', 'V');
     pill.className = 'pill'; $('pilltext').textContent = 'Looking…';
     pill.style.left = x + 10 + 'px'; pill.style.top = y + 4 + 'px';
     pill.classList.add('in');
-    await wait(1200);
+    await wait(1100);
     pill.classList.remove('in');
     fill(field, text, true);
   }
@@ -303,60 +303,54 @@
 
   async function play() {
     run++;
-    const [addr, otp, form, first, ask, sent, reply, toast, web, chat] = ['addr', 'otp', 'fa', 'first', 'ask', 'sent', 'reply', 'toast', 'web', 'chat'].map($);
-    const box = form.querySelector('.box');
-    empty(form); [addr, otp].forEach(m => m.classList.remove('sel')); [first, ask, sent, toast, $('pill')].forEach(e => e.classList.remove('in'));
+    const [addr, code, address, promo, asked, first, second, reply, web, chat] = ['addr', 'code', 'fa', 'fp', 'asked', 'first', 'second', 'reply', 'web', 'chat'].map($);
+    const question = asked.textContent;
+    [address, promo].forEach(empty); [addr, code].forEach(m => m.classList.remove('sel')); [asked, first, second, $('pill')].forEach(e => e.classList.remove('in'));
     reply.className = 'reply'; reply.textContent = 'Message'; $('keys').classList.remove('show', 'down');
-    web.classList.add('shut'); bringToFront(chat);
-    await pointAt(reply, 0.3);
+    chat.classList.add('shut'); bringToFront(web);
 
-    say('A friend sends his address. You copy it.');
+    say("You're ordering pizza to a friend's place.");
+    await pointAt(address.querySelector('.box'), 0.2); address.classList.add('on');
+    await wait(900);
+
+    say('You ask him for his address.');
+    address.classList.remove('on'); chat.classList.remove('shut'); bringToFront(chat);
+    await pointAt(reply, 0.3); reply.classList.add('on'); reply.textContent = question;
+    await wait(800);
+    reply.className = 'reply'; reply.textContent = 'Message'; asked.classList.add('in');
+    await wait(800);
+
+    say('He sends it, and a promo code. You copy both.');
     first.classList.add('in');
-    await wait(700);
+    await wait(700); second.classList.add('in');
+    await wait(500);
     await pointAt(addr, 0.9); addr.classList.add('sel');
     await press('⌘', 'C');
-    await wait(450); addr.classList.remove('sel');
-
-    say('You open the form to fill it in.');
-    web.classList.remove('shut'); bringToFront(web);
-    await wait(350);
-    await pointAt(box, 0.2); form.classList.add('on'); $('keys').classList.remove('show');
-    await wait(500);
-
-    say('Then he asks for a login code.');
-    ask.classList.add('in');
-    await wait(650); toast.classList.add('in');
-    await wait(650);
-    await pointAt(otp, 0.8); otp.classList.add('sel');
+    await wait(350); addr.classList.remove('sel');
+    await pointAt(code, 0.8); code.classList.add('sel');
     await press('⌘', 'C');
-    await wait(400); otp.classList.remove('sel');
+    await wait(350); code.classList.remove('sel');
 
-    say('You send it to him.');
-    await pointAt(reply, 0.3);
-    bringToFront(chat); form.classList.remove('on'); reply.classList.add('on'); reply.textContent = '';
-    await press('⌘', 'V'); reply.textContent = '482 913';
-    await wait(500);
-    reply.className = 'reply'; reply.textContent = 'Message'; sent.classList.add('in'); toast.classList.remove('in');
-    await wait(650);
-
-    say('Back at the form, paste gives you the code.');
-    await pointAt(box, 0.2);
-    bringToFront(web); form.classList.add('on');
+    say('Back at the order, paste gives you the promo code.');
+    await pointAt(address.querySelector('.box'), 0.2);
+    bringToFront(web); address.classList.add('on');
     await wait(300);
-    await press('⌘', 'V'); fill(form, '482 913', false);
+    await press('⌘', 'V'); fill(address, 'ARJUN20', false);
     await wait(1500);
 
     say('With Hunch, you just press ⌥V.');
-    empty(form); form.classList.add('on');
-    await wait(450);
-    await hunch(form, '14 Hill Road, Bandra West');
-    await wait(700);
-    say('Hunch keeps your copies and pastes the one that fits.');
+    empty(address);
+    await hunch(address, '14 Hill Road, Bandra West');
+    await wait(400);
+    await pointAt(promo.querySelector('.box'), 0.2);
+    await hunch(promo, 'ARJUN20');
+    await wait(500);
+    say('Same shortcut, the right thing in each field.');
     $('keys').classList.remove('show');
   }
   const start = () => play().catch(() => {});
 
-  say('A friend sends his address. You copy it.');
+  say("You're ordering pizza to a friend's place.");
   seen.then(() => wait(900)).then(start, () => {});
   $('again').addEventListener('click', start);
 </script>
