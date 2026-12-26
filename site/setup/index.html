@@ -30,15 +30,20 @@
   .txt { min-width:0; padding:20px 22px; display:grid; grid-template-columns:auto minmax(0, 1fr); gap:4px 12px; align-content:center; }
   em { font-style:normal; font-size:.72rem; font-weight:500; color:#fff; background:var(--ink); width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; margin-top:3px; }
   h2 { font-size:1.05rem; font-weight:500; }
-  .txt p, .cmd, .how { grid-column:2; }
-  /* The clicks that get past the block, counted off. */
-  .how { display:grid; gap:6px; margin:10px 0 12px; counter-reset:how; }
-  .how p { display:grid; grid-template-columns:1.1em 1fr; gap:6px; }
-  .how p::before { counter-increment:how; content:counter(how); color:var(--ink); font-weight:500; }
+  .txt p { grid-column:2; }
+  /* A step with several clicks: the words on top, then a picture for each click. */
+  li.wide { display:block; }
+  li.wide .txt { padding-bottom:14px; }
+  .shots { display:grid; grid-template-columns:1fr 1fr; gap:16px 12px; padding:0 22px 20px; counter-reset:shot; }
+  .shot .art { border-radius:12px; height:176px; min-height:0; }
+  .shot p { display:grid; grid-template-columns:1.1em 1fr; gap:6px; margin-top:9px; color:var(--soft); font-size:.9rem; line-height:1.45; }
+  .shot p::before { counter-increment:shot; content:counter(shot); color:var(--ink); font-weight:500; }
+  .shot b { color:var(--ink); font-weight:500; }
+  .more { padding:0 22px 20px; }
+  .more p { color:var(--soft); font-size:.85rem; }
   .txt p { color:var(--soft); font-size:.94rem; }
   .txt b { color:var(--ink); font-weight:500; }
-  .cmd { display:flex; align-items:center; gap:8px; margin:8px 0 4px; padding:5px 5px 5px 14px; border:1px solid var(--line); border-radius:10px; background:#f6f7f9; }
-  .txt .alt { font-size:.85rem; }
+  .cmd { display:flex; align-items:center; gap:8px; margin:8px 0 0; padding:5px 5px 5px 14px; border:1px solid var(--line); border-radius:10px; background:#f6f7f9; }
   code { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 .84rem "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:-.01em; }
   button { font:500 .82rem "GT Walsheim Pro", system-ui, sans-serif; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; padding:5px 11px; cursor:pointer; transition:transform .1s ease-out; }
   button:active { transform:scale(.97); }
@@ -52,14 +57,36 @@
   .folder { border-radius:9px; background:linear-gradient(#7cc8ff, #3f9bf2); position:relative; height:36px; margin-top:8px; }
   .folder::before { content:""; position:absolute; left:0; top:-6px; width:20px; height:10px; border-radius:5px 5px 0 0; background:#7cc8ff; }
   .arrow { color:#6f6f76; font-size:16px; margin-bottom:14px; }
-  .ask { padding:10px 12px; text-align:center; width:150px; }
-  .ask span { display:inline-block; margin-top:7px; padding:4px 10px; border-radius:6px; background:var(--blue); color:#fff; }
-  .perm { padding:5px; width:150px; }
-  .perm div { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; }
-  .perm i { width:22px; height:13px; border-radius:99px; background:#34c759; position:relative; }
-  .perm i::after { content:""; position:absolute; right:1.5px; top:1.5px; width:10px; height:10px; border-radius:50%; background:#fff; }
+  /* macOS's own boxes, drawn small. A blue ring marks the thing to click. */
+  .dlg { width:128px; padding:12px 10px 10px; text-align:center; }
+  .dlg img { width:26px; height:26px; display:block; margin:0 auto 6px; }
+  .dlg small, .row small { display:block; margin-top:3px; color:#6f6f76; font-size:8px; font-weight:400; line-height:1.3; }
+  .key { display:block; margin-top:5px; padding:4px 8px; border-radius:6px; background:rgba(0,0,0,.07); }
+  .dlg small + .key { margin-top:9px; }
+  .go { outline:2px solid var(--blue); outline-offset:1.5px; }
+  .side { width:146px; padding:5px; }
+  .side div { display:flex; align-items:center; gap:7px; padding:5px 7px; border-radius:6px; color:#6f6f76; font-weight:400; }
+  .side div::before { content:""; width:12px; height:12px; border-radius:3.5px; background:#c9c9cf; flex:none; }
+  .side .on { background:var(--blue); color:#fff; font-weight:500; }
+  .side .on::before { background:rgba(255,255,255,.9); }
+  .down { color:#6f6f76; font-size:14px; line-height:1; text-align:center; }
+  .stack { display:grid; gap:8px; justify-items:center; }
+  .row { width:196px; padding:9px 10px; display:flex; align-items:center; gap:8px; text-align:left; }
+  .row span:not(.key) { flex:1; min-width:0; }
+  .row .key { margin:0; padding:4px 7px; white-space:nowrap; }
+  .row img { width:18px; height:18px; flex:none; }
+  .touch { width:54px; height:54px; padding:11px; border-radius:50%; }
+  .touch svg { display:block; width:100%; height:100%; fill:none; stroke:#ff4d6a; stroke-width:1.6; stroke-linecap:round; }
+  .sheet { width:150px; padding:9px; font-size:9px; }
+  .sheet div { display:flex; align-items:center; gap:6px; margin-top:4px; }
+  .sheet div::before { content:""; flex:1; height:5px; border-radius:3px; background:#d4d4d9; }
+  .sheet u { text-decoration:none; padding:1.5px 6px; border-radius:99px; background:#ff453a; color:#fff; font-size:8px; }
+  .sheet .key { margin-top:8px; background:var(--blue); color:#fff; text-align:center; }
+  .row i { width:22px; height:13px; border-radius:99px; background:#34c759; position:relative; flex:none; }
+  .row i::after { content:""; position:absolute; right:1.5px; top:1.5px; width:10px; height:10px; border-radius:50%; background:#fff; }
   footer { text-align:center; color:var(--soft); font-size:.88rem; margin-top:40px; }
   @media (max-width:600px) { li { grid-template-columns:1fr; } main { padding-top:56px; } }
+  @media (max-width:460px) { .shots { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -79,28 +106,48 @@
       <div class="art" aria-hidden="true"><div class="app"><span class="folder"></span>Applications</div><span class="arrow">←</span><div class="app"><img src="/icon.png" alt="">Hunch</div></div>
       <div class="txt"><em>2</em><h2>Drag Hunch into Applications</h2><p>A window opens with both in it. Drag Hunch onto the Applications folder beside it. Then eject the Hunch disk from Finder's sidebar.</p></div>
     </li>
-    <li>
-      <div class="art" aria-hidden="true"><div class="bub ask">Privacy &amp; Security<br><span>Open Anyway</span></div></div>
+    <li class="wide">
       <div class="txt"><em>3</em><h2>Let macOS open it</h2>
-        <p>macOS blocks apps that aren't signed with a paid Apple account, so the first time takes a few clicks. You only do this once.</p>
-        <div class="how">
-          <p><span><b>Open Hunch</b> from Applications. macOS says it was not opened. Click <b>Done</b>, not Move to Trash.</span></p>
-          <p><span>Open <b>System Settings</b>, pick <b>Privacy &amp; Security</b> in the sidebar and scroll a long way down to <b>Security</b>.</span></p>
-          <p><span>Beside "Hunch was blocked to protect your Mac", click <b>Open Anyway</b>, then <b>Open Anyway</b> again in the box that appears.</span></p>
-          <p><span>Confirm with Touch ID or your password. Hunch opens.</span></p>
+        <p>macOS blocks apps that aren't signed with a paid Apple account, so the first time takes four clicks. You only do this once.</p>
+      </div>
+      <div class="shots">
+        <div class="shot">
+          <div class="art" aria-hidden="true"><div class="bub dlg"><img src="/icon.png" alt="">"Hunch" Not Opened<small>Apple could not verify "Hunch" is free of malware.</small><span class="key">Move to Trash</span><span class="key go">Done</span></div></div>
+          <p><span><b>Open Hunch</b> from Applications. Click <b>Done</b>, not Move to Trash.</span></p>
         </div>
-        <p class="alt">Rather use Terminal? Run this before step 1 and macOS won't block Hunch at all:</p>
+        <div class="shot">
+          <div class="art" aria-hidden="true"><div class="stack"><div class="bub side"><div>General</div><div class="on">Privacy &amp; Security</div><div>Touch ID &amp; Password</div></div><span class="down">↓</span><span>Security</span></div></div>
+          <p><span>Open <b>System Settings → Privacy &amp; Security</b> and scroll a long way down to <b>Security</b>.</span></p>
+        </div>
+        <div class="shot">
+          <div class="art" aria-hidden="true"><div class="bub row"><span>"Hunch" was blocked to protect your Mac.</span><span class="key go">Open Anyway</span></div></div>
+          <p><span>Click <b>Open Anyway</b>, then <b>Open Anyway</b> again in the box that appears.</span></p>
+        </div>
+        <div class="shot">
+          <div class="art" aria-hidden="true"><div class="stack"><div class="bub touch"><svg viewBox="0 0 32 32"><path d="M7 12a10 10 0 0 1 18 0M5.5 18a10.5 10.5 0 0 1 1-4M26.500 18c0 3-.5 6-1.500 8.500M10 26c1-3 1.500-5.500 1.500-8a4.500 4.500 0 0 1 9 0c0 3.500-.5 6.500-1.500 9.500M15 28.500c.8-3.500 1-7 1-10.500M8 22c.3-1.500.5-3 .5-4.500a7.500 7.500 0 0 1 15 0c0 1.500 0 3-.3 4.500"/></svg></div><span>Touch ID</span></div></div>
+          <p><span>Confirm with <b>Touch ID</b> or your password. Hunch opens.</span></p>
+        </div>
+      </div>
+      <div class="more">
+        <p>Rather use Terminal? Run this before step 1 and macOS won't block Hunch at all:</p>
         <div class="cmd"><code id="cmd">xattr -c ~/Downloads/Hunch.dmg</code><button id="copy" type="button">Copy</button></div>
       </div>
     </li>
-    <li>
-      <div class="art" aria-hidden="true"><div class="bub perm"><div>Accessibility<i></i></div><div>Screen Recording<i></i></div></div></div>
-      <div class="txt"><em>4</em><h2>Follow Hunch's setup</h2><p>It asks for two permissions: Accessibility, to paste for you, and Screen Recording, to see the window you're in. Click <b>Grant</b> beside each.</p>
-        <div class="how">
-          <p><span><b>Accessibility.</b> On macOS 27 this opens a page titled System &amp; App Protection Override, with a warning that lists five things. Click <b>OK</b> beside each one, then <b>Allow System &amp; App Protection Override</b>, and confirm with Touch ID. On older macOS, switch Hunch on in the list.</span></p>
-          <p><span><b>Screen Recording.</b> Switch Hunch on in the list that opens.</span></p>
+    <li class="wide">
+      <div class="txt"><em>4</em><h2>Follow Hunch's setup</h2>
+        <p>It asks for two permissions. Click <b>Grant</b> beside each.</p>
+      </div>
+      <div class="shots">
+        <div class="shot">
+          <div class="art" aria-hidden="true"><div class="bub sheet">Your Mac will not be able to protect your data from "Hunch".<div><u>OK</u></div><div><u>OK</u></div><div><u>OK</u></div><div><u>OK</u></div><div><u>OK</u></div><span class="key">Allow</span></div></div>
+          <p><span><b>Accessibility</b>, to paste for you. On macOS 27, click <b>OK</b> beside all five lines, then <b>Allow</b>, and confirm with Touch ID. On older macOS, switch Hunch on.</span></p>
         </div>
-        <p class="alt">Hunch not in a list? Click <b>+</b> under it and pick Hunch from Applications.</p></div>
+        <div class="shot">
+          <div class="art" aria-hidden="true"><div class="bub row"><img src="/icon.png" alt=""><span>Hunch</span><i></i></div></div>
+          <p><span><b>Screen Recording</b>, to see the window you're in. Switch Hunch on in the list that opens.</span></p>
+        </div>
+      </div>
+      <div class="more"><p>Hunch not in a list? Click <b>+</b> under it and pick Hunch from Applications.</p></div>
     </li>
   </ol>
 
