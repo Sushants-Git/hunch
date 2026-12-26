@@ -40,8 +40,6 @@
   .shot p { display:grid; grid-template-columns:1.1em 1fr; gap:6px; margin-top:9px; color:var(--soft); font-size:.9rem; line-height:1.45; }
   .shot p::before { counter-increment:shot; content:counter(shot, lower-alpha); color:var(--ink); font-weight:500; }
   .shot b { color:var(--ink); font-weight:500; }
-  .more { padding:0 22px 20px; }
-  .more p { color:var(--soft); font-size:.85rem; }
   .txt p { color:var(--soft); font-size:.94rem; }
   .txt b { color:var(--ink); font-weight:500; }
   /* Small drawings */
@@ -132,14 +130,13 @@
       <div class="shots">
         <div class="shot">
           <div class="art" aria-hidden="true"><div class="bub sheet">Your Mac will not be able to protect your data from "Hunch".<div><u>OK</u></div><div><u>OK</u></div><div><u>OK</u></div><div><u>OK</u></div><div><u>OK</u></div><span class="key">Allow</span></div></div>
-          <p><span><b>Accessibility.</b> Click <b>OK</b> on all five lines, then <b>Allow</b>.</span></p>
+          <p><span><b>Accessibility.</b> Click <b>+</b>, pick Hunch, click <b>OK</b> on all five lines, then <b>Allow</b>.</span></p>
         </div>
         <div class="shot">
           <div class="art" aria-hidden="true"><div class="bub row"><img src="/icon.png" alt=""><span>Hunch</span><i></i></div></div>
-          <p><span><b>Screen Recording.</b> Switch Hunch on.</span></p>
+          <p><span><b>Screen Recording.</b> Switch Hunch on. Not in the list? Click <b>+</b> and pick it.</span></p>
         </div>
       </div>
-      <div class="more"><p>Not in the list? Click <b>+</b> and pick Hunch.</p></div>
     </li>
   </ol>
 
