@@ -20,7 +20,11 @@
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#ffffff">
+<link rel="preload" href="/fonts/GTWalsheimProRegular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/GTWalsheimProMedium.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProRegular.woff2) format("woff2"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProMedium.woff2) format("woff2"); font-weight:500; font-display:swap; }
   :root { --bg:#fff; --ink:#0f1728; --soft:#667085; --line:#e8ebf0; --wash:#f6f7f9; --blue:#2f7ff0; --green:#17a34a; --red:#e5484d; }
   * { box-sizing:border-box; margin:0; }
   body { font:400 17px/1.55 "GT Walsheim Pro", -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
