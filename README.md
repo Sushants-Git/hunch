@@ -22,9 +22,14 @@ Needs macOS 15 or later.
 - Hunch looks at your screen only when you press the shortcut.
 - What it sees goes straight to the model you chose: Claude Code, Codex, or your own Anthropic, OpenAI or Gemini key. There is no Hunch server.
 - Passwords, keys and tokens are never sent.
+- Hunch is provided as is, with no warranty. See the [licence](LICENSE).
 
 ## Build
 
     swift test                     # tests
     ./scripts/build.sh --local     # install "Hunch Local", a separate copy for testing
     ./scripts/build.sh --dmg       # make build/Hunch.dmg
+
+## Licence
+
+[MIT](LICENSE). Free to use, change and share. Provided as is, with no warranty.
