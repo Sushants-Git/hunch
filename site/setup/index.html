@@ -13,6 +13,7 @@
 <style>
   @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProRegular.woff2) format("woff2"); font-weight:400; font-display:swap; }
   @font-face { font-family:"GT Walsheim Pro"; src:url(/fonts/GTWalsheimProMedium.woff2) format("woff2"); font-weight:500; font-display:swap; }
+  @font-face { font-family:"Geist Mono"; src:url(/mono/GeistMono.woff2) format("woff2"); font-weight:400; font-display:swap; }
   :root { --ink:#0f1728; --soft:#667085; --line:#e8ebf0; --blue:#2f7ff0; }
   * { box-sizing:border-box; margin:0; }
   body { font:400 17px/1.55 "GT Walsheim Pro", -apple-system, system-ui, sans-serif; background:#fff; color:var(--ink); -webkit-font-smoothing:antialiased; }
@@ -34,7 +35,7 @@
   .txt b { color:var(--ink); font-weight:500; }
   .cmd { display:flex; align-items:center; gap:8px; margin:12px 0; padding:5px 5px 5px 14px; border:1px solid var(--line); border-radius:10px; background:#f6f7f9; }
   .txt .alt { font-size:.85rem; }
-  code { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 .82rem ui-monospace, "SF Mono", Menlo, monospace; }
+  code { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:400 .84rem "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:-.01em; }
   button { font:500 .82rem "GT Walsheim Pro", system-ui, sans-serif; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:7px; padding:5px 11px; cursor:pointer; transition:transform .1s ease-out; }
   button:active { transform:scale(.97); }
   /* Small drawings */
