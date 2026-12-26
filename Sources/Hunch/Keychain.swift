@@ -4,7 +4,7 @@ import Security
 /// Small secrets, kept by macOS.
 enum Keychain {
     private static func item(_ name: String) -> [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "tech.sushant.hunch", kSecAttrAccount: name]
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: Bundle.main.bundleIdentifier ?? "tech.sushant.hunch", kSecAttrAccount: name]
     }
 
     /// Reads without ever showing macOS's password prompt, unless `ask` is true. A prompt nobody

@@ -109,7 +109,9 @@ enum Connection: String, CaseIterable, Identifiable {
 /// Starting `claude` takes a second or more, so one process waits, already started, for the next
 /// question. Each answers once, which keeps pastes from remembering each other.
 final class Brain {
-    static let folder = URL.applicationSupportDirectory.appending(path: "Hunch", directoryHint: .isDirectory)
+    static let folder = URL.applicationSupportDirectory.appending(
+        // The local test build keeps its own files, so it never touches the real app's.
+        path: Bundle.main.bundleIdentifier?.hasSuffix(".local") == true ? "Hunch Local" : "Hunch", directoryHint: .isDirectory)
 
     var connection: Connection { didSet { if connection != oldValue { warm() } } }
     private var waiting: Run?
