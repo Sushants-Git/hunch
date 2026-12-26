@@ -6,7 +6,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let app = Hunch(desk: MacDesk())
     private lazy var panel = PillPanel(app: app)
-    private let recent = RecentPanel()
+    private lazy var recent = RecentPanel()
     private var item: NSStatusItem?
     private var windows: [String: NSWindow] = [:]
     private var summon: HotKey?
