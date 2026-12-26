@@ -47,10 +47,8 @@
   .folder { border-radius:9px; background:linear-gradient(#7cc8ff, #3f9bf2); position:relative; height:36px; margin-top:8px; }
   .folder::before { content:""; position:absolute; left:0; top:-6px; width:20px; height:10px; border-radius:5px 5px 0 0; background:#7cc8ff; }
   .arrow { color:#6f6f76; font-size:16px; margin-bottom:14px; }
-  .term { width:158px; border-radius:9px; overflow:hidden; background:#1e1f24; box-shadow:0 0 0 .5px rgba(0,0,0,.3), 0 10px 20px -8px rgba(0,0,0,.4); font:400 8.5px ui-monospace, "SF Mono", Menlo, monospace; color:#e8e8ec; }
-  .term b { display:flex; gap:4px; padding:7px 8px; background:#2c2d33; }
-  .term i { width:6px; height:6px; border-radius:50%; background:#ff5f57; } .term i:nth-child(2) { background:#febc2e; } .term i:nth-child(3) { background:#28c840; }
-  .term span { display:block; padding:9px 9px 22px; white-space:nowrap; } .term u { text-decoration:none; color:#7cc8ff; }
+  .ask { padding:10px 12px; text-align:center; width:150px; }
+  .ask span { display:inline-block; margin-top:7px; padding:4px 10px; border-radius:6px; background:var(--blue); color:#fff; }
   .perm { padding:5px; width:150px; }
   .perm div { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; }
   .perm i { width:22px; height:13px; border-radius:99px; background:#34c759; position:relative; }
@@ -77,7 +75,7 @@
       <div class="txt"><em>2</em><h2>Drag Hunch into Applications</h2><p>Onto the folder beside it, in the window that opens.</p></div>
     </li>
     <li>
-      <div class="art" aria-hidden="true"><div class="term"><b><i></i><i></i><i></i></b><span><u>$</u> xattr -cr …/Hunch.app</span></div></div>
+      <div class="art" aria-hidden="true"><div class="bub ask">Privacy &amp; Security<br><span>Open Anyway</span></div></div>
       <div class="txt"><em>3</em><h2>Let macOS open it</h2>
         <p>macOS blocks apps that aren't signed with a paid Apple account. Paste this into Terminal once:</p>
         <div class="cmd"><code id="cmd">xattr -cr /Applications/Hunch.app</code><button id="copy" type="button">Copy</button></div>
