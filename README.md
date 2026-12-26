@@ -20,7 +20,7 @@ Download [Hunch.dmg](https://github.com/Sushants-Git/hunch/releases/latest/downl
 
 Rather use Terminal? Run this before you open the disk image and macOS won't block Hunch at all:
 
-    xattr -c ~/Downloads/Hunch*.dmg
+    xattr -c ~/Downloads/Hunch.dmg
 
 Then follow Hunch's own setup. It asks for two permissions, Accessibility and Screen Recording. Click **Grant** beside each.
 
@@ -37,7 +37,7 @@ Needs macOS 15 or later.
 - **System Settings opens on Software Update.** It does that when an update is waiting. Pick **Privacy & Security** in the sidebar.
 - **There are several Hunch disks in Finder's sidebar.** They're left over from earlier installs. Eject them all.
 - **`xattr -cr /Applications/Hunch.app` says "Operation not permitted".** macOS stops a terminal from changing apps in Applications, with or without `sudo`. Use the steps above, or clear the flag on the disk image before you open it, as shown.
-- **The download is named `Hunch (1).dmg`.** You had an older copy in Downloads. Open the newest one. The Terminal command covers every copy.
+- **The download is named `Hunch (1).dmg`.** You had an older copy in Downloads. Open the newest one; for the Terminal command, put its name in quotes: `xattr -c ~/Downloads/"Hunch (1).dmg"`.
 
 ## Privacy
 
