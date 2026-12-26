@@ -7,6 +7,9 @@ struct SettingsView: View {
     @State var draft = ""
     @State var complaint: String?
 
+    /// Whether the list under Never sent is showing. It starts closed, as one line.
+    @State private var showsHidden = false
+
     /// How tall everything is, so the window can be exactly that tall, or scroll on a small screen.
     @State private var tall: CGFloat = 640
 
@@ -35,27 +38,23 @@ struct SettingsView: View {
             }
             section("Never sent") {
                 card {
-                    ForEach(Secrets.kinds) { kind in
-                        row(kind.name, height: 34) { code(kind.example).foregroundStyle(Color.quiet) }
-                        divider
-                    }
-                    ForEach(app.patterns, id: \.self) { pattern in
-                        HStack(spacing: 8) {
-                            code(pattern).foregroundStyle(Color.ink)
-                            Spacer(minLength: 8)
-                            Text("Yours").font(.system(size: 11)).foregroundStyle(Color.quiet)
-                            Button { app.removePattern(pattern) } label: {
-                                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Color.quiet)
-                                    .frame(width: 20, height: 20).background(Color.ink.opacity(0.06), in: .circle).contentShape(.circle)
+                    Button { showsHidden.toggle() } label: {
+                        row("Keys, passwords and secrets", height: 40) {
+                            if !app.patterns.isEmpty {
+                                Text("+ \(app.patterns.count) of yours").font(.system(size: 11)).foregroundStyle(Color.quiet)
                             }
-                            .buttonStyle(.plain).help("Remove this pattern").accessibilityLabel("Remove \(pattern)")
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.quiet)
+                                .rotationEffect(.degrees(showsHidden ? 90 : 0))
                         }
-                        .padding(.horizontal, 12).frame(minHeight: 34)
-                        divider
+                        .contentShape(.rect)
                     }
-                    adder
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showsHidden ? "Hide what is never sent" : "Show what is never sent")
+                    if showsHidden { hidden }
                 }
-                Text("Copies like these stay on your Mac. The model is only told that something is hidden. Add a pattern (a regular expression) for anything else you never want sent, such as an order number or an internal ID.")
+                Text(showsHidden
+                    ? "Copies like these stay on your Mac. The model is only told that something is hidden. Add a pattern (a regular expression) for anything else you never want sent, such as an order number or an internal ID."
+                    : "Copies like these stay on your Mac. Open this to see them or add your own.")
                     .font(.system(size: 11)).lineSpacing(2).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
             }
             section("General") {
@@ -98,6 +97,30 @@ struct SettingsView: View {
             .contentShape(.rect)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    }
+
+    /// What is never sent: the built-in kinds, your own patterns, and the field to add one.
+    @ViewBuilder private var hidden: some View {
+        divider
+        ForEach(Secrets.kinds) { kind in
+            row(kind.name, height: 34) { code(kind.example).foregroundStyle(Color.quiet) }
+            divider
+        }
+        ForEach(app.patterns, id: \.self) { pattern in
+            HStack(spacing: 8) {
+                code(pattern).foregroundStyle(Color.ink)
+                Spacer(minLength: 8)
+                Text("Yours").font(.system(size: 11)).foregroundStyle(Color.quiet)
+                Button { app.removePattern(pattern) } label: {
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Color.quiet)
+                        .frame(width: 20, height: 20).background(Color.ink.opacity(0.06), in: .circle).contentShape(.circle)
+                }
+                .buttonStyle(.plain).help("Remove this pattern").accessibilityLabel("Remove \(pattern)")
+            }
+            .padding(.horizontal, 12).frame(minHeight: 34)
+            divider
+        }
+        adder
     }
 
     /// Where a new pattern is typed.
