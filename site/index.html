@@ -44,8 +44,8 @@
 
   /* The demo plays by itself on a small Mac screen: a friend sends an address, you copy it for a form, he asks for a
      login code, you copy and send that, and plain paste now puts the code in the address field. Hunch puts the address there. */
-  .demo { position:relative; margin:0 auto; border:1px solid var(--line); border-radius:16px; background:linear-gradient(140deg, #cfe0ff, #e7dcff 55%, #ffe3d6); box-shadow:0 24px 60px -32px rgba(15,23,40,.35); overflow:hidden; }
-  .menubar { display:flex; align-items:center; gap:14px; height:24px; padding:0 12px; background:rgba(255,255,255,.5); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); font:500 11px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
+  .demo { position:relative; margin:0 auto; border:1px solid var(--line); border-radius:16px; background:radial-gradient(90% 120% at 0% 100%, #ffb36b 0%, rgba(255,179,107,0) 55%), radial-gradient(80% 110% at 100% 0%, #8a6bff 0%, rgba(138,107,255,0) 60%), radial-gradient(70% 90% at 25% 0%, #4fb0ff 0%, rgba(79,176,255,0) 65%), radial-gradient(70% 90% at 100% 100%, #ff7aa8 0%, rgba(255,122,168,0) 60%), #5b7cfa; box-shadow:0 24px 60px -32px rgba(15,23,40,.35); overflow:hidden; }
+  .menubar { display:flex; align-items:center; gap:14px; height:24px; padding:0 12px; background:rgba(255,255,255,.62); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); font:500 11px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color:#1b1b1d; }
   .menubar span { font-weight:400; opacity:.75; }
   .desk { display:grid; grid-template-columns:1.05fr .95fr; gap:14px; padding:16px 16px 20px; align-items:start; }
   .app { background:#fff; border-radius:11px; box-shadow:0 0 0 .5px rgba(15,23,40,.12), 0 8px 18px -12px rgba(15,23,40,.3); min-width:0; transition:opacity .22s ease, transform .28s cubic-bezier(.23,1,.32,1), box-shadow .2s ease; }
@@ -64,14 +64,23 @@
   .msg mark { background:none; color:inherit; border-radius:5px; padding:1px 3px; margin:0 -3px; transition:background .2s ease, color .2s ease; }
   mark.sel { background:rgba(47,127,240,.22); }
   .reply { background:#fff; white-space:nowrap; overflow:hidden; align-self:stretch; margin-top:auto; height:32px; border:1px solid var(--line); border-radius:99px; padding:0 12px; display:flex; align-items:center; font-size:.85rem; color:var(--soft); transition:border-color .2s ease, box-shadow .2s ease; }
+  .reply span { display:flex; align-items:center; min-width:0; }
   .reply.on { border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,127,240,.15); color:var(--ink); }
-  .item { display:flex; justify-content:space-between; font-size:.86rem; padding-bottom:10px; margin-bottom:2px; border-bottom:1px solid var(--line); }
-  .item b { font-weight:500; } .item span { color:var(--soft); }
+  .item { display:flex; align-items:center; gap:9px; font-size:.86rem; padding-bottom:10px; margin-bottom:2px; border-bottom:1px solid var(--line); }
+  .item i { font-style:normal; width:30px; height:30px; border-radius:8px; background:#fff1e0; display:grid; place-items:center; font-size:17px; }
+  .item b { font-weight:500; flex:1; } .item span { color:var(--soft); }
+  .ico { width:14px; height:14px; vertical-align:-3px; margin-right:6px; }
+  .box::before { content:""; flex:none; width:15px; height:15px; margin-right:8px; background:center / contain no-repeat; opacity:.75; }
+  #fa .box::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E"); }
+  #fp .box::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 12V4h8l10 10-8 8z'/%3E%3Ccircle cx='7.5' cy='8.5' r='1.5'/%3E%3C/svg%3E"); }
+  .send { flex:none; margin:0 -7px 0 auto; width:22px; height:22px; border-radius:50%; background:var(--blue); opacity:.3; display:grid; place-items:center; transition:opacity .15s ease, transform .12s ease-out; }
+  .send svg { width:11px; height:11px; }
+  .reply.on .send { opacity:1; } .send.down { transform:scale(.86); }
   .field { display:grid; grid-template-columns:1fr 16px; align-items:center; gap:3px 6px; margin-top:10px; }
   .field label { grid-column:1 / -1; color:var(--soft); font-size:.76rem; }
   .box { height:36px; border:1px solid var(--line); border-radius:9px; padding:0 11px; display:flex; align-items:center; font-size:.88rem; white-space:nowrap; overflow:hidden; transition:border-color .2s ease, box-shadow .2s ease, color .2s ease; }
   .field.on .box { border-color:var(--blue); box-shadow:0 0 0 3px rgba(47,127,240,.15); }
-  .field.on .box::after, .reply.on::after { content:""; width:1.5px; height:17px; background:var(--blue); margin-left:1px; animation:blink 1s steps(1) infinite; }
+  .field.on .box::after, .reply.on span::after { content:""; width:1.5px; height:17px; background:var(--blue); margin-left:1px; animation:blink 1s steps(1) infinite; }
   .field.bad .box { border-color:var(--red); color:var(--red); }
   .field.good .box { border-color:var(--green); }
   .mark { font-size:.88rem; font-weight:500; }
@@ -192,21 +201,21 @@
     <div class="menubar"><b id="appname">Safari</b><span>File</span><span>Edit</span><span>View</span></div>
     <div class="desk">
       <div class="app front" id="web">
-        <h3><span class="url">slicehouse.example/checkout</span></h3>
+        <h3><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.6" fill="#dfe3ea"/><circle cx="8" cy="8" r="6.7" fill="#1e8df5"/><path d="M11.6 4.4 9 9 4.4 11.6 7 7z" fill="#fff"/><path d="M11.6 4.4 9 9 7 7z" fill="#ff5a4f"/></svg><span class="url">slicehouse.example/checkout</span></h3>
         <div class="pane">
-          <div class="item"><b>Margherita, large</b><span>₹499</span></div>
+          <div class="item"><i>🍕</i><b>Margherita, large</b><span>₹499</span></div>
           <div class="field" id="fa"><label>Deliver to</label><div class="box"></div><span class="mark"></span></div>
           <div class="field" id="fp"><label>Promo code</label><div class="box"></div><span class="mark"></span></div>
           <div class="order">Place order</div>
         </div>
       </div>
       <div class="app shut" id="chat">
-        <h3>Arjun</h3>
+        <h3><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#34c759"/><path d="M8 3.6c-2.8 0-5 1.8-5 4.1 0 1.3.7 2.4 1.8 3.2-.1.6-.4 1.2-.9 1.7 1 0 1.9-.4 2.5-.9.5.1 1 .2 1.6.2 2.8 0 5-1.800 5-4.200S10.800 3.6 8 3.6z" fill="#fff"/></svg>Arjun</h3>
         <div class="pane chat">
           <div class="msg me" id="asked">Ordering pizza. Your address?</div>
           <div class="msg late" id="first"><mark id="addr">14 Hill Road, Bandra West</mark></div>
-          <div class="msg late" id="second">Use my code <mark id="code">ARJUN20</mark>, it's 20% off</div>
-          <div class="reply" id="reply"></div>
+          <div class="msg late" id="second">Use my code <mark id="code">S2586</mark>, it's 20% off</div>
+          <div class="reply" id="reply"><span id="replytext">Message</span><i class="send" id="send"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2.500M2.500 5.800 6 2.300l3.500 3.500" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div>
         </div>
       </div>
     </div>
@@ -306,7 +315,7 @@
     const [addr, code, address, promo, asked, first, second, reply, web, chat] = ['addr', 'code', 'fa', 'fp', 'asked', 'first', 'second', 'reply', 'web', 'chat'].map($);
     const question = asked.textContent;
     [address, promo].forEach(empty); [addr, code].forEach(m => m.classList.remove('sel')); [asked, first, second, $('pill')].forEach(e => e.classList.remove('in'));
-    reply.className = 'reply'; reply.textContent = 'Message'; $('keys').classList.remove('show', 'down');
+    reply.className = 'reply'; $('replytext').textContent = 'Message'; $('keys').classList.remove('show', 'down');
     chat.classList.add('shut'); bringToFront(web);
 
     say("You're ordering pizza to a friend's place.");
@@ -315,10 +324,12 @@
 
     say('You ask him for his address.');
     address.classList.remove('on'); chat.classList.remove('shut'); bringToFront(chat);
-    await pointAt(reply, 0.3); reply.classList.add('on'); reply.textContent = question;
-    await wait(800);
-    reply.className = 'reply'; reply.textContent = 'Message'; asked.classList.add('in');
-    await wait(800);
+    await pointAt(reply, 0.3); reply.classList.add('on'); $('replytext').textContent = '';
+    for (const letter of question) { $('replytext').textContent += letter; await wait(32); }
+    await pointAt($('send'), 0.5, 0.5); $('send').classList.add('down');
+    await wait(140); $('send').classList.remove('down');
+    reply.className = 'reply'; $('replytext').textContent = 'Message'; asked.classList.add('in');
+    await wait(700);
 
     say('He sends it, and a promo code. You copy both.');
     first.classList.add('in');
@@ -335,7 +346,7 @@
     await pointAt(address.querySelector('.box'), 0.2);
     bringToFront(web); address.classList.add('on');
     await wait(300);
-    await press('⌘', 'V'); fill(address, 'ARJUN20', false);
+    await press('⌘', 'V'); fill(address, 'S2586', false);
     await wait(1500);
 
     say('With Hunch, you just press ⌥V.');
@@ -343,10 +354,9 @@
     await hunch(address, '14 Hill Road, Bandra West');
     await wait(400);
     await pointAt(promo.querySelector('.box'), 0.2);
-    await hunch(promo, 'ARJUN20');
+    await hunch(promo, 'S2586');
     await wait(500);
     say('Same shortcut, the right thing in each field.');
-    $('keys').classList.remove('show');
   }
   const start = () => play().catch(() => {});
 
