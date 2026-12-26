@@ -227,7 +227,7 @@ enum Checks {
             await pill("pasted-long", .pasted(long.title, others: [clips[0]]))
             await pill("pasted-image", .pasted(shots[0].title, others: []))
             await pill("pick1", .pick([clips[3]]))
-            await shoot("row-secret", VStack { ClipRow(clip: clips[3], lit: false, trailing: { EmptyView() }, explaining: true); ClipRow(clip: clips[3], lit: true, trailing: { EmptyView() }) }.frame(width: 380).padding(8).background(Color.paper))
+            await shoot("row-secret", VStack { ClipRow(clip: clips[3], lit: false, trailing: { EmptyView() }); ClipRow(clip: clips[3], lit: true, trailing: { EmptyView() }) }.frame(width: 380).padding(8).background(Color.paper))
             await pill("pick3", .pick([long, clips[1], clips[2]]))
             await pill("pick-another", .pick([clips[0], clips[4]]), unsure: false)
             await pill("pick-nofit", .pick(Array(clips.prefix(3))), stumped: true)

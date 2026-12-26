@@ -133,9 +133,6 @@ struct ClipRow<Trailing: View>: View {
     let clip: Clip
     let lit: Bool
     @ViewBuilder var trailing: Trailing
-    /// True while the pointer is on the "kept private" mark.
-    @State var explaining = false
-
     var body: some View {
         HStack(spacing: 10) {
             if clip.isImage {
@@ -153,15 +150,16 @@ struct ClipRow<Trailing: View>: View {
                 Text(clip.title).font(.system(size: 13)).foregroundStyle(Color.ink).lineLimit(1)
                 if clip.isSecret {
                     // Looks like a password or key: the model was never shown it.
-                    Text("*").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.accent)
-                        .frame(width: 18, height: 22).contentShape(.rect)
-                        .onHover { explaining = $0 }
+                    Text("Not sent").font(.system(size: 10, weight: .medium)).foregroundStyle(Color.quiet)
+                        .padding(.horizontal, 6).frame(height: 17)
+                        .background(Color.ink.opacity(0.08), in: .capsule)
+                        .fixedSize()
                         .help("Looks like a password or key. Not sent to the model.")
                         .accessibilityLabel("Not sent to the model")
                 }
             }
             Spacer(minLength: 12)
-            Text(explaining ? "Not sent to the model" : clip.app).font(.system(size: 12)).foregroundStyle(explaining ? Color.accent : Color.quiet).lineLimit(1).fixedSize()
+            Text(clip.app).font(.system(size: 12)).foregroundStyle(Color.quiet).lineLimit(1).fixedSize()
             trailing
         }
         .padding(.horizontal, 8).frame(height: clip.isImage ? 48 : 36)

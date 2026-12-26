@@ -6,7 +6,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let app = Hunch(desk: MacDesk())
     private lazy var panel = PillPanel(app: app)
-    private let popover = NSPopover()
+    private let recent = RecentPanel()
     private var item: NSStatusItem?
     private var windows: [String: NSWindow] = [:]
     private var summon: HotKey?
@@ -20,8 +20,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item.button?.action = #selector(toggleRecent)
         item.button?.target = self
         self.item = item
-        popover.behavior = .transient
-        popover.animates = false
 
         app.brain.warm()
         Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [app] _ in
@@ -126,17 +124,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func toggleRecent() {
         guard let button = item?.button else { return }
-        if popover.isShown { return popover.close() }
-        popover.contentViewController = NSHostingController(rootView: RecentView(app: app) { [weak self] place in
-            self?.popover.close()
+        // A click on the icon while the list is open has already closed it: don't open it straight back up.
+        if recent.isVisible || recent.closedAt.timeIntervalSinceNow > -0.25 { return recent.close() }
+        let content = NSHostingController(rootView: RecentView(app: app) { [weak self] place in
+            self?.recent.close()
             switch place {
             case .setup: self?.showFront()
             case .settings: self?.showSettings()
             case .quit: NSApp.terminate(nil)
             }
         })
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        recent.show(content, under: button)
     }
 
     private func showSetup() {
@@ -272,4 +270,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         image.accessibilityDescription = "Hunch"
         return image
     }()
+}
+
+/// The menu bar list: a plain rounded panel that hangs under the icon, like a menu, with no arrow.
+/// It closes when you click anywhere else or press Escape.
+final class RecentPanel: NSPanel {
+    private(set) var closedAt = Date.distantPast
+    private var outside: Any?
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        (isOpaque, backgroundColor, hasShadow, level) = (false, .clear, true, .popUpMenu)
+        (isReleasedWhenClosed, hidesOnDeactivate) = (false, false)
+        collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary]
+    }
+
+    override var canBecomeKey: Bool { true }
+
+    func show(_ content: NSViewController, under button: NSStatusBarButton) {
+        guard let anchor = button.window?.convertToScreen(button.convert(button.bounds, to: nil)) else { return }
+        contentViewController = content
+        let view = content.view
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 12
+        view.layer?.cornerCurve = .continuous
+        view.layer?.masksToBounds = true
+        view.layer?.borderWidth = 0.5
+        view.layer?.borderColor = NSColor.separatorColor.cgColor
+        let size = view.fittingSize
+        let screen = (button.window?.screen ?? NSScreen.main)?.visibleFrame ?? anchor
+        // Centred under the icon, kept on the screen.
+        let x = min(max(anchor.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
+        setFrame(NSRect(x: x, y: anchor.minY - 6 - size.height, width: size.width, height: size.height), display: true)
+        makeKeyAndOrderFront(nil)
+        invalidateShadow()
+        outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        close()
+    }
+
+    override func cancelOperation(_ sender: Any?) { close() }
+
+    override func close() {
+        if isVisible { closedAt = Date() }
+        if let outside { NSEvent.removeMonitor(outside) }
+        outside = nil
+        super.close()
+    }
 }

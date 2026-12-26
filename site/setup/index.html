@@ -146,8 +146,13 @@
   <footer><a href="/">← Back to the site</a> · <a href="https://github.com/Sushants-Git/hunch">GitHub</a></footer>
 </main>
 <script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   // Start the download once, a moment after the page shows. Coming back to this page later doesn't download again.
-  if (location.hash !== '#done') setTimeout(() => { history.replaceState(null, '', '#done'); location.href = document.getElementById('dl').href; }, 700);
+  const link = document.getElementById('dl');
+  const count = how => window.va('event', { name: 'Download', data: { how } });
+  if (location.hash !== '#done') setTimeout(() => { history.replaceState(null, '', '#done'); count('automatic'); location.href = link.href; }, 700);
+  link.addEventListener('click', () => count('link'));
 </script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

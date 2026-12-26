@@ -1,7 +1,7 @@
 import HunchCore
 import SwiftUI
 
-/// The menu bar popover: recent copies, with an action bar along the bottom.
+/// The menu bar list: recent copies, with an action bar along the bottom.
 struct RecentView: View {
     let app: Hunch
     let open: (Destination) -> Void
